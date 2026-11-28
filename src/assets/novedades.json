@@ -1,5 +1,29 @@
 [
   {
+    "id": "2026-11-28-envio-cambios",
+    "fecha": "2026-11-28",
+    "hora": "17:45",
+    "titulo": "Los cambios y garantías salen con envío y QR",
+    "cuerpo": "Al registrar un cambio o una garantía, marca \"Lo lleva un domiciliario\": se crea un envío con su propio número y rótulo con QR. Se escanea en Despachar como cualquier pedido, le sale al domiciliario en Mis entregas con lo que debe recoger y entregar, y entra en su cuadre. Si el cliente cambia por algo más caro, la diferencia se puede cobrar contra entrega. El domicilio lo paga el negocio: se le descuenta al domiciliario en su cuadre y queda en Gastos. Los envíos no cuentan como ventas, ni en el ranking, ni en las comisiones.",
+    "roles": [
+      "admin",
+      "despachador",
+      "local",
+      "domiciliario"
+    ],
+    "secciones": [
+      {
+        "titulo": "Cómo se usa",
+        "pasos": [
+          "En Cambios y garantías toca Registrar cambio o garantía y busca el pedido.",
+          "Deja marcado Lo lleva un domiciliario y escribe el domicilio.",
+          "Pega el rótulo y escanéalo en Despachar para asignárselo al domiciliario.",
+          "Para llevarle al cliente la garantía ya arreglada, toca el botón del rótulo de esa garantía y crea un envío nuevo."
+        ]
+      }
+    ]
+  },
+  {
     "id": "2026-11-28-cambios-garantias",
     "fecha": "2026-11-28",
     "hora": "17:30",

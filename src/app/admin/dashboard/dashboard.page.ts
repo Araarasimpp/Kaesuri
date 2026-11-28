@@ -126,7 +126,8 @@ export class DashboardPage implements OnInit {
         .from('pedidos')
         .select('total')
         .gte('created_at', inicioHoy.toISOString())
-        .in('estado', ['en_ruta', 'entregado']),
+        .in('estado', ['en_ruta', 'entregado'])
+        .is('servicio', null),
       this.supabase.client.rpc('ganancias_hoy'),
       this.supabase.client
         .from('pedidos')
@@ -157,7 +158,8 @@ export class DashboardPage implements OnInit {
         .from('pedidos')
         .select('total, created_at')
         .gte('created_at', inicioSemana.toISOString())
-        .in('estado', ['en_ruta', 'entregado']),
+        .in('estado', ['en_ruta', 'entregado'])
+        .is('servicio', null),
       this.supabase.client
         .from('pedidos')
         .select('domiciliario_id')

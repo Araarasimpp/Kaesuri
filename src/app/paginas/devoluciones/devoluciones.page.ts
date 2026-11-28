@@ -13,7 +13,8 @@ import { mensajeError, pesos } from '../../shared/formato';
 import { formatoFechaCO, formatoHoraCO, hoyColombiaISO } from '../../shared/fecha-colombia';
 import { DevolucionComponent } from './devolucion.component';
 import { RotuloService } from '../../shared/rotulo.service';
-import { DevolucionParaRotulo, imprimirRotuloDevolucion } from './rotulo-devolucion';
+import { DevolucionParaRotulo, cobroDe, crearEnvioDevolucion, imprimirRotuloDevolucion } from './rotulo-devolucion';
+import { PesosDirective } from '../../shared/pesos/pesos.directive';
 
 interface Devolucion {
   id: number;
@@ -49,6 +50,10 @@ interface Devolucion {
   cliente_telefono: string | null;
   direccion: string | null;
   barrio: string | null;
+  envio_pedido_id: string | null;
+  envio_numero: number | null;
+  envio_estado: string | null;
+  envio_total: number | null;
 }
 
 interface GarantiaPendiente {
@@ -66,6 +71,8 @@ interface GarantiaPendiente {
   fecha: string;
   domicilio: number;
   items: { nombre: string; cantidad: number }[] | null;
+  envio_numero: number | null;
+  envio_estado: string | null;
 }
 
 const ESTADOS_GARANTIA = [
@@ -87,7 +94,7 @@ const ESTADOS_GARANTIA = [
   selector: 'app-devoluciones',
   standalone: true,
   host: { class: 'jt' },
-  imports: [IonIcon, DevolucionComponent, RangoComponent, SkeletonComponent, FormsModule],
+  imports: [IonIcon, DevolucionComponent, RangoComponent, SkeletonComponent, FormsModule, PesosDirective],
   styleUrls: ['../../shared/jasta-tablero.scss'],
   styles: [
     `
@@ -160,7 +167,7 @@ const ESTADOS_GARANTIA = [
                   <strong>#{{ g.numero }} {{ g.cliente }}</strong>
                   <span [class]="'g-estado ' + g.estado">{{ g.estado_texto }}{{ g.detalle ? (g.estado === 'en_arreglo' ? ' con ' : ' · ') + g.detalle : '' }}</span>
                   <p>{{ itemsTxt(g.items) }}{{ g.nota ? ' · "' + g.nota + '"' : '' }}</p>
-                  <p>Desde {{ cuando(g.fecha) }}</p>
+                  <p>Desde {{ cuando(g.fecha) }}@if (g.envio_numero) { · envío #{{ g.envio_numero }} {{ estadoEnvio(g.envio_estado) }} }</p>
                 </span>
                 <span class="acc-dev">
                   <button type="button" class="b" (click)="rotuloPendiente(g)"><ion-icon name="print-outline"></ion-icon>Rótulo</button>
@@ -221,6 +228,7 @@ const ESTADOS_GARANTIA = [
                   }
                   @if (+d.comision_descuento > 0) { <small>Comisión −{{ pesos(d.comision_descuento) }}</small> }
                   @if (+d.comision_descuento < 0) { <small>Comisión +{{ pesos(-d.comision_descuento) }}</small> }
+                  @if (d.envio_numero) { <span class="dom">Envío #{{ d.envio_numero }} · {{ estadoEnvio(d.envio_estado) }}</span> }
                   @if (+d.domicilio) { <span class="dom">Domicilio {{ pesos(d.domicilio) }} (gasto)</span> }
                   <button type="button" class="b b-icono" (click)="rotulo(d)" aria-label="Imprimir el rótulo" title="Imprimir el rótulo"><ion-icon name="print-outline"></ion-icon></button>
                   @if (esAdmin() && d.fotos.length) {
@@ -265,6 +273,23 @@ const ESTADOS_GARANTIA = [
         <div class="hoja-pie">
           <button class="b" (click)="estadoDe.set(null)">Cancelar</button>
           <button class="b b-pri" [disabled]="guardando()" (click)="guardarEstado()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
+        </div>
+      </div>
+    }
+    @if (envioDe(); as e) {
+      <button class="velo" aria-label="Cerrar" (click)="envioDe.set(null)"></button>
+      <div class="hoja hoja-centro" role="dialog" aria-labelledby="t-env">
+        <div class="hoja-head"><h2 id="t-env">Rótulo · #{{ e.datos.numero }}</h2>
+          <button class="b b-icono" aria-label="Cerrar" (click)="envioDe.set(null)"><ion-icon name="close-outline"></ion-icon></button></div>
+        <div class="hoja-body">
+          <p class="ayuda" style="margin: 0">{{ e.antes ? 'El envío anterior ya terminó. ' : '' }}Si lo lleva un domiciliario, se crea el envío con su QR para escanearlo en Despachar; pasa por su cuadre como cualquier pedido.</p>
+          <div class="campo"><label for="en-dom">Domicilio (lo paga el negocio, va a Gastos)</label>
+            <input pesos id="en-dom" class="num" [(ngModel)]="enDomicilio" placeholder="$ 0" /></div>
+          @if (e.cobrar) { <p class="ayuda" style="margin: 0">El domiciliario cobra {{ pesos(e.cobrar) }} (deducible contra entrega).</p> }
+        </div>
+        <div class="hoja-pie">
+          <button class="b" (click)="soloImprimir()">Solo imprimir</button>
+          <button class="b b-pri" [disabled]="guardando()" (click)="crearEnvio()">{{ guardando() ? 'Creando…' : 'Crear envío e imprimir' }}</button>
         </div>
       </div>
     }
@@ -382,25 +407,63 @@ export class DevolucionesPage {
     return (items ?? []).map((i) => `${i.cantidad} ${i.nombre}`).join(', ');
   }
 
-  // Rótulo del cambio o la garantía para el domiciliario
+  // Rótulo y envío del cambio o la garantía (como en Jasta)
   async rotulo(d: Devolucion): Promise<void> {
-    await this.imprimir({
+    await this.rotuloDe(d.id, d.envio_numero, d.envio_estado, Number(d.envio_total) || 0, {
       tipo: d.tipo, numero: d.numero, cliente: d.cliente, cliente_telefono: d.cliente_telefono, direccion: d.direccion, barrio: d.barrio,
       fecha: d.fecha, items: d.items, reemplazo: d.reemplazo, nuevo_nombre: d.nuevo_nombre, nuevo_cantidad: d.nuevo_cantidad,
-      diferencia: d.diferencia, nota: d.nota, garantia_estado: d.garantia_estado,
+      diferencia: d.diferencia, diferencia_metodo: d.diferencia_metodo, nota: d.nota, garantia_estado: d.garantia_estado,
     });
   }
 
   async rotuloPendiente(g: GarantiaPendiente): Promise<void> {
-    await this.imprimir({
+    await this.rotuloDe(g.id, g.envio_numero, g.envio_estado, 0, {
       tipo: 'garantia', numero: g.numero, cliente: g.cliente, cliente_telefono: g.cliente_telefono, direccion: g.direccion, barrio: g.barrio,
       fecha: g.fecha, items: g.items, nota: g.nota, garantia_estado: g.estado,
     });
   }
 
-  private async imprimir(d: DevolucionParaRotulo): Promise<void> {
-    const ok = await imprimirRotuloDevolucion(this.rotulos, d);
+  /** Con un envío en curso se reimprime su rótulo; si no, se ofrece crear el envío (o solo imprimir) */
+  private async rotuloDe(id: number, envio: number | null, estadoEnvio: string | null, totalEnvio: number, datos: DevolucionParaRotulo): Promise<void> {
+    if (envio && estadoEnvio && !['entregado', 'cancelado'].includes(estadoEnvio)) {
+      const ok = await imprimirRotuloDevolucion(this.rotulos, datos, { numero: envio, cobrar: totalEnvio });
+      if (!ok) this.toast.error('No se pudo abrir la impresión');
+      return;
+    }
+    this.enDomicilio = null;
+    // El deducible se cobra una sola vez: solo en el primer envío
+    this.envioDe.set({ id, datos, cobrar: envio ? 0 : cobroDe(datos), antes: !!envio });
+  }
+
+  envioDe = signal<{ id: number; datos: DevolucionParaRotulo; cobrar: number; antes: boolean } | null>(null);
+  enDomicilio: number | null = null;
+
+  async crearEnvio(): Promise<void> {
+    const e = this.envioDe();
+    if (!e) return;
+    this.guardando.set(true);
+    try {
+      const n = await crearEnvioDevolucion(this.sb.client, this.rotulos, e.id, e.datos, Number(this.enDomicilio) || 0, e.cobrar, true);
+      this.toast.ok(`Envío #${n} creado: escanéalo en Despachar para asignárselo al domiciliario`);
+      this.envioDe.set(null);
+      await Promise.all([this.cargar(), this.cargarPendientes()]);
+    } catch (err) {
+      this.toast.error('No se pudo crear el envío: ' + mensajeError(err));
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
+  async soloImprimir(): Promise<void> {
+    const e = this.envioDe();
+    if (!e) return;
+    this.envioDe.set(null);
+    const ok = await imprimirRotuloDevolucion(this.rotulos, e.datos);
     if (!ok) this.toast.error('No se pudo abrir la impresión');
+  }
+
+  estadoEnvio(e: string | null): string {
+    return ({ pendiente: 'por alistar', alistado: 'listo para despachar', en_ruta: 'en ruta', entregado: 'entregado', cancelado: 'cancelado' } as Record<string, string>)[e ?? ''] ?? (e ?? '');
   }
 
   fechaCorta(d: string | null): string {

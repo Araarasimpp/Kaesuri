@@ -22,6 +22,7 @@ import { MetodoPago } from '../../shared/models/models';
 import { IconoWazeComponent } from '../../shared/icono-waze/icono-waze.component';
 import { lugarParaMapa } from '../../shared/direccion-mapa';
 import { SinSenalService } from '../../shared/sin-senal.service';
+import { DetalleServicio, lineasServicio, nombreServicio } from '../../shared/servicio-envio';
 import { JalarRecargarDirective, confeti } from '../../shared/animar/animar';
 
 interface PedidoRuta {
@@ -40,6 +41,9 @@ interface PedidoRuta {
   novedades: number;
   ultima_novedad: string | null;
   productos: string;
+  /** Envío de un cambio o una garantía (no es una venta) */
+  servicio?: string | null;
+  servicio_detalle?: DetalleServicio | null;
 }
 
 /** Una parada de la ruta: un pedido de Variedades JYB o uno de Jasta */
@@ -65,6 +69,7 @@ interface EntregaJasta {
   styleUrls: ['./inicio.page.scss'],
 })
 export class InicioDomiciliarioPage implements OnInit, OnDestroy {
+  nombreServicio = nombreServicio;
   loading = true;
   pedidos: PedidoRuta[] = [];
   pedidoEntregando: PedidoRuta | null = null;
@@ -455,7 +460,7 @@ export class InicioDomiciliarioPage implements OnInit, OnDestroy {
     const { data, error } = await this.supabase.client
       .from('pedidos')
       .select(
-        'id, numero, cliente_nombre, cliente_telefono, direccion, barrio, valor_domicilio, total, observaciones, created_at, asignado_at, novedades, ultima_novedad'
+        'id, numero, cliente_nombre, cliente_telefono, direccion, barrio, valor_domicilio, total, observaciones, created_at, asignado_at, novedades, ultima_novedad, servicio, servicio_detalle'
       )
       .eq('domiciliario_id', user.id)
       .eq('estado', 'en_ruta')
@@ -474,10 +479,13 @@ export class InicioDomiciliarioPage implements OnInit, OnDestroy {
 
       pedidos = pedidos.map((p) => ({
         ...p,
-        productos: (items ?? [])
-          .filter((i: any) => i.pedido_id === p.id)
-          .map((i: any) => `${nombreConVariante(i.producto?.nombre ?? 'Producto', i)} — Cantidad: ${i.cantidad}`)
-          .join('\n'),
+        // Envío de un cambio o una garantía: lo que se recoge y lo que se entrega
+        productos: p.servicio
+          ? lineasServicio(p.servicio_detalle).map((i) => `${i.nombre} — Cantidad: ${i.cantidad}`).join('\n')
+          : (items ?? [])
+              .filter((i: any) => i.pedido_id === p.id)
+              .map((i: any) => `${nombreConVariante(i.producto?.nombre ?? 'Producto', i)} — Cantidad: ${i.cantidad}`)
+              .join('\n'),
       }));
     }
 

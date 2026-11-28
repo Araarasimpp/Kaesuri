@@ -7,7 +7,7 @@ import { formatoFechaCO } from '../../shared/fecha-colombia';
 import { PesosDirective } from '../../shared/pesos/pesos.directive';
 import { ToastService } from '../../shared/toast/toast.service';
 import { RotuloService } from '../../shared/rotulo.service';
-import { imprimirRotuloDevolucion } from './rotulo-devolucion';
+import { DevolucionParaRotulo, crearEnvioDevolucion, imprimirRotuloDevolucion } from './rotulo-devolucion';
 
 interface ProdNuevo { id: string; nombre: string; sku: string | null; precio_sugerido: number; stock: number }
 const normal = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -58,7 +58,7 @@ const MOTIVOS = [
   styles: [
     `
       :host { display: contents; }
-      .tipos, .estados { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .tipos, .estados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
       .estados { grid-template-columns: 1fr 1fr; }
       .op { min-height: 44px; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface);
         color: var(--text); font: inherit; font-size: 13.5px; font-weight: 550; cursor: pointer; text-align: center; line-height: 1.2; }
@@ -180,7 +180,7 @@ const MOTIVOS = [
                   <p class="error" style="margin: 0">El producto nuevo vale menos que lo que devuelve. En el negocio no se devuelve plata: escoge uno de igual o más valor.</p>
                 } @else if (diferencia() > 0) {
                   <div class="campo"><label for="dv-md">¿Cómo pagó la diferencia?</label>
-                    <select id="dv-md" [(ngModel)]="metodoDif"><option value="efectivo">Efectivo (entra a la caja del local)</option><option value="transferencia">Transferencia</option><option value="otro">Otro</option></select></div>
+                    <select id="dv-md" [(ngModel)]="metodoDif"><option value="contra_entrega">Contra entrega (lo cobra el domiciliario)</option><option value="efectivo">Efectivo (entra a la caja del local)</option><option value="transferencia">Transferencia</option><option value="otro">Otro</option></select></div>
                 }
               } @else {
                 <div class="campo busca-nuevo"><label for="dv-bn">Producto nuevo</label>
@@ -198,10 +198,15 @@ const MOTIVOS = [
             }
           }
 
-          <div class="campo"><label for="dv-dom">Domicilio (lo paga el negocio)</label>
-            <input pesos id="dv-dom" class="num" [(ngModel)]="domicilio" placeholder="$ 0" />
-            <small class="nota-com">Si un domiciliario va donde el cliente. Queda anotado en Gastos.</small></div>
-          <label class="check"><input type="checkbox" [(ngModel)]="conRotulo" /> <span>Imprimir el rótulo para el domiciliario</span></label>
+          <label class="check"><input type="checkbox" [(ngModel)]="conEnvio" /> <span>Lo lleva un domiciliario (crea el envío con su rótulo para Despachar)</span></label>
+          @if (conEnvio) {
+            <div class="campo"><label for="dv-dom">Domicilio (lo paga el negocio)</label>
+              <input pesos id="dv-dom" class="num" [(ngModel)]="domicilio" placeholder="$ 0" />
+              <small class="nota-com">Se le descuenta al domiciliario en su cuadre, como en cualquier pedido, y queda anotado en Gastos.</small></div>
+            <label class="check"><input type="checkbox" [(ngModel)]="conRotulo" /> <span>Imprimir el rótulo ahora</span></label>
+          } @else {
+            <label class="check"><input type="checkbox" [(ngModel)]="conRotulo" /> <span>Imprimir el rótulo</span></label>
+          }
 
           @if (puedeFotos()) {
             @if (conFotos() || fotos().length) {
@@ -269,6 +274,8 @@ export class DevolucionComponent implements OnInit {
   /** Domicilio de ir donde el cliente: lo paga el negocio (va a Gastos) */
   domicilio: number | null = null;
   conRotulo = true;
+  /** Un domiciliario va donde el cliente: se crea el envío (pasa por Despachar con su QR y por su cuadre) */
+  conEnvio = true;
   motivo = signal('defectuoso');
   estado = signal<'vuelve_stock' | 'danado'>('vuelve_stock');
   cant = signal<Record<string, number>>({});
@@ -291,7 +298,7 @@ export class DevolucionComponent implements OnInit {
   buscaNuevo = signal('');
   nuevo = signal<ProdNuevo | null>(null);
   cantNuevo = signal(1);
-  metodoDif = 'efectivo';
+  metodoDif = 'contra_entrega';
   sugNuevo = computed(() => {
     const t = normal(this.buscaNuevo());
     if (t.length < 2) return [];
@@ -425,34 +432,42 @@ export class DevolucionComponent implements OnInit {
     }
     await this.despues(Number(id));
     this.guardando.set(false);
-    this.toast.ok(t === 'garantia' ? 'Garantía registrada' : 'Cambio registrado');
+    if (!this.conEnvio) this.toast.ok(t === 'garantia' ? 'Garantía registrada' : 'Cambio registrado');
     this.registrado.emit();
   }
 
-  /** Lo de después de registrar: el domicilio a Gastos y el rótulo para el domiciliario */
+  /** Lo de después de registrar: el envío para el domiciliario (con su rótulo), o solo el rótulo */
   private async despues(id: number): Promise<void> {
-    if (!id) return;
-    const dom = Number(this.domicilio) || 0;
-    if (dom > 0) {
-      const { error } = await this.sb.client.rpc('devolucion_domicilio', { p_id: id, p_valor: dom });
-      if (error) this.toast.error('No se pudo anotar el domicilio: ' + mensajeError(error));
-    }
-    if (!this.conRotulo) return;
+    if (!id || (!this.conEnvio && !this.conRotulo)) return;
     const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
     const { data } = await this.sb.client.rpc('devoluciones_lista', { p_desde: hoy, p_hasta: hoy });
     const d = ((data as { lista?: any[] } | null)?.lista ?? []).find((x) => Number(x.id) === id);
     if (!d) return;
-    await imprimirRotuloDevolucion(this.rotulos, {
+    const datos: DevolucionParaRotulo = {
       tipo: d.tipo, numero: d.numero, cliente: d.cliente, cliente_telefono: d.cliente_telefono, direccion: d.direccion, barrio: d.barrio,
       fecha: d.fecha, items: d.items, reemplazo: d.reemplazo, nuevo_nombre: d.nuevo_nombre, nuevo_cantidad: d.nuevo_cantidad,
-      diferencia: d.diferencia, nota: d.nota, garantia_estado: d.garantia_estado,
-    });
+      diferencia: d.diferencia, diferencia_metodo: d.diferencia_metodo, nota: d.nota, garantia_estado: d.garantia_estado,
+    };
+    if (!this.conEnvio) {
+      await imprimirRotuloDevolucion(this.rotulos, datos);
+      return;
+    }
+    try {
+      const cobrar = d.diferencia_metodo === 'contra_entrega' ? Number(d.diferencia) || 0 : 0;
+      const n = await crearEnvioDevolucion(this.sb.client, this.rotulos, id, datos, Number(this.domicilio) || 0, cobrar, this.conRotulo);
+      this.toast.ok(`Envío #${n} creado: escanéalo en Despachar para asignárselo al domiciliario`);
+    } catch (e) {
+      this.toast.error('No se pudo crear el envío: ' + mensajeError(e));
+    }
   }
 
   private async guardarOtro(pedido: string, items: { item_id: string; cantidad: number }[]): Promise<void> {
     const n = this.nuevo();
     if (!n) return this.error.set('Elige el producto nuevo.');
     if (this.diferencia() < 0) return this.error.set('El producto nuevo vale menos: escoge uno de igual o más valor.');
+    if (this.diferencia() > 0 && this.metodoDif === 'contra_entrega' && !this.conEnvio) {
+      return this.error.set('Para cobrarlo contra entrega, marca que lo lleva un domiciliario.');
+    }
     this.guardando.set(true);
     const { data, error } = await this.sb.client.rpc('registrar_cambio_otro', {
       p_pedido: pedido, p_items: items, p_motivo: this.motivo(), p_estado_producto: this.estado(),
@@ -469,7 +484,7 @@ export class DevolucionComponent implements OnInit {
     if (dif > 0 && this.metodoDif === 'efectivo' && !r.en_caja) {
       this.toast.ok(`Cambio registrado. Los ${pesos(dif)} no entraron a la caja (ya se cerró o no tienes acceso): guárdalos aparte.`);
     } else {
-      this.toast.ok(dif > 0 ? `Cambio registrado · el cliente pagó ${pesos(dif)}` : 'Cambio registrado');
+      if (!this.conEnvio) this.toast.ok(dif > 0 ? `Cambio registrado · el cliente pagó ${pesos(dif)}` : 'Cambio registrado');
     }
     this.registrado.emit();
   }

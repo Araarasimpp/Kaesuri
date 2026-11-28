@@ -56,6 +56,8 @@
           {{ p.novedades === 1 ? 'Ya se intentó' : 'Ya se intentó ' + p.novedades + ' veces' }}: {{ p.ultima_novedad }}
         </p>
 
+        <p class="servicio-envio" *ngIf="p.servicio">{{ nombreServicio(p.servicio) }}: recoge y entrega lo de abajo{{ +p.total ? ' · cobra ' + formatoMoneda(p.total) : ' · no se cobra' }}</p>
+
         <div class="datos">
           <p><strong>Cliente:</strong> {{ p.cliente_nombre }}</p>
           <p *ngIf="p.cliente_telefono">

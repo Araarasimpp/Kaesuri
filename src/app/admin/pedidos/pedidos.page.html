@@ -140,7 +140,7 @@
                   <span class="text-soft small">{{ p.cliente_telefono || '—' }}</span>
                 </div>
               </td>
-              <td class="text-soft col-dato" data-etq="Vendedor">{{ nombreVendedor(p.vendedor_id) }}</td>
+              <td class="text-soft col-dato" data-etq="Vendedor">{{ p.servicio ? nombreServicio(p.servicio) : nombreVendedor(p.vendedor_id) }}</td>
               <td class="text-soft col-dato" data-etq="Barrio">{{ p.canal === 'local' ? 'En el local' : p.envio_nacional ? '📦 ' + (p.destino_ciudad || p.barrio) + (p.guia ? ' · guía ' + p.guia : '') : p.barrio || '—' }}</td>
               <td class="num strong col-dato" data-etq="Total">{{ formatoMoneda(p.total) }}</td>
               <td class="col-dato" data-etq="Estado">

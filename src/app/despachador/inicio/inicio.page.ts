@@ -55,7 +55,8 @@ export class InicioDespachadorPage implements OnInit {
           .from('pedidos')
           .select('total')
           .gte('created_at', inicioHoy.toISOString())
-          .in('estado', ['en_ruta', 'entregado']),
+          .in('estado', ['en_ruta', 'entregado'])
+          .is('servicio', null),
         this.supabase.client
           .from('pedidos')
           .select('id', { count: 'exact', head: true })

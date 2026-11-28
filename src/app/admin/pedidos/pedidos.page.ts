@@ -23,6 +23,7 @@ import { ChatHojaComponent } from '../../shared/chat-pedido/chat-hoja.component'
 import { DespacharNacionalComponent } from '../../shared/envio-nacional/despachar-nacional.component';
 import { mensajeGuia } from '../../shared/envio-nacional/envio-nacional';
 import { saltar } from '../../shared/animar/animar';
+import { lineasServicio, nombreServicio } from '../../shared/servicio-envio';
 
 interface ItemFila {
   nombre: string;
@@ -61,6 +62,8 @@ interface PedidoFila {
   guia: string | null;
   productos: string;
   items: ItemFila[];
+  /** Envío de un cambio o una garantía (no es una venta) */
+  servicio?: string | null;
 }
 
 interface Domiciliario {
@@ -78,7 +81,7 @@ type FiltroRotulo = 'todos' | 'pendiente' | 'impreso';
 
 const TAMANO_PAGINA = 50;
 const COLUMNAS =
-  'id, numero, canal, vendedor_id, cliente_nombre, cliente_telefono, direccion, barrio, observaciones, estado, total, domiciliario_id, rotulo_impreso_at, alistado_at, created_at, cuadre_id, seguimiento, novedades, ultima_novedad, envio_nacional, destino_ciudad, destino_departamento, destinatario_cedula, transportadora, guia, ' +
+  'id, numero, canal, vendedor_id, cliente_nombre, cliente_telefono, direccion, barrio, observaciones, estado, total, domiciliario_id, rotulo_impreso_at, alistado_at, created_at, cuadre_id, seguimiento, novedades, ultima_novedad, envio_nacional, destino_ciudad, destino_departamento, destinatario_cedula, transportadora, guia, servicio, servicio_detalle, ' +
   'pedido_items(cantidad, color, talla, producto:productos(nombre, imagen_url))';
 
 @Component({
@@ -89,6 +92,7 @@ const COLUMNAS =
   styleUrls: ['./pedidos.page.scss'],
 })
 export class PedidosPage implements OnInit, OnDestroy {
+  nombreServicio = nombreServicio;
   /** "/admin/pedidos/nuevo" o "/despachador/pedidos/nuevo" según quién esté usando la página. */
   readonly rutaNuevo: string;
 
@@ -330,7 +334,10 @@ export class PedidosPage implements OnInit, OnDestroy {
   }
 
   private aFila(p: any): PedidoFila {
-    const items: ItemFila[] = (p.pedido_items ?? []).map((i: any) => ({
+    // Envío de un cambio o una garantía: sus "productos" son lo que se recoge y se entrega
+    const items: ItemFila[] = p.servicio
+      ? lineasServicio(p.servicio_detalle).map((i) => ({ nombre: i.nombre, cantidad: i.cantidad, imagen_url: null }))
+      : (p.pedido_items ?? []).map((i: any) => ({
       // Con color y talla: "Camiseta (Negro · Talla M)" (así sale también en el rótulo)
       nombre: nombreConVariante(i.producto?.nombre ?? 'Producto', i),
       cantidad: i.cantidad,

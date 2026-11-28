@@ -431,3 +431,6 @@
   font-size: 18px;
   flex-shrink: 0;
 }
+
+.servicio-envio { margin: 6px 0 2px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, #b7791f 14%, transparent); color: #8a5a12; font-size: 13px; font-weight: 650; }
+:host-context(body.dark) .servicio-envio { color: #f0c36b; }

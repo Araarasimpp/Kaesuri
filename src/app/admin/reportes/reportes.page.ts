@@ -201,6 +201,7 @@ export class ReportesPage implements OnInit {
         )
         .gte('created_at', inicio.toISOString())
         .lte('created_at', fin.toISOString())
+        .is('servicio', null) // los envíos de cambios y garantías no son ventas
         .order('created_at', { ascending: false })
         .range(desde, desde + bloque - 1);
       if (this.vendedorId !== 'todos') query = query.eq('vendedor_id', this.vendedorId);
