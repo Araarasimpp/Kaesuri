@@ -164,6 +164,8 @@ export class NotificacionesService {
     if ((n.enlace === 'pedidos-web' || n.enlace === 'recontactar' || n.enlace === 'ayuda-clientes') && (rol === 'admin' || rol === 'vendedor')) return `${raiz}/${n.enlace}`;
     if (['barrios', 'deudas', 'transferencias'].includes(n.enlace ?? '') && rol === 'admin') return `${raiz}/${n.enlace}`;
     if (n.enlace === 'calendario') return `${raiz}/calendario`;
+    // Garantías pendientes (aviso de la 1 p. m.): abre Cambios y garantías
+    if (n.enlace === 'devoluciones' && (rol === 'admin' || rol === 'despachador' || rol === 'venta_local')) return `${raiz}/devoluciones`;
     if (n.enlace === 'ventas-local') return rol === 'admin' ? `${raiz}/ventas-local` : raiz;
     // Resumen de la semana (y otros avisos del ranking): abre el Ranking del área
     if (n.enlace === 'ranking' && rol !== 'venta_local' && rol !== 'recolector') return `${raiz}/ranking`;

@@ -1,3 +1,4 @@
+import { GarantiasAlertaComponent } from '../../shared/garantias-alerta/garantias-alerta.component';
 import { cambiarTemaConCirculo } from '../../shared/animar/animar';
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -59,7 +60,7 @@ interface MenuItem {
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, IonIcon, NotificacionesComponent, CambiarAreaComponent, BarraMovilComponent, NavMovilComponent, TransferenciasAlertaComponent],
+  imports: [GarantiasAlertaComponent, CommonModule, RouterLink, RouterLinkActive, RouterOutlet, IonIcon, NotificacionesComponent, CambiarAreaComponent, BarraMovilComponent, NavMovilComponent, TransferenciasAlertaComponent],
   templateUrl: './admin-layout.component.html',
   styleUrls: ['./admin-layout.component.scss'],
 })
@@ -71,7 +72,7 @@ export class AdminLayoutComponent {
     { label: 'Pedidos', path: '/admin/pedidos', icon: 'receipt-outline' },
     { label: 'Despachar', path: '/admin/despachar', icon: 'qr-code-outline' },
     { label: 'Ventas del local', path: '/admin/ventas-local', icon: 'storefront-outline' },
-    { label: 'Devoluciones', path: '/admin/devoluciones', icon: 'return-down-back-outline' },
+    { label: 'Cambios y garantías', path: '/admin/devoluciones', icon: 'return-down-back-outline' },
     { label: 'Clientes', path: '/admin/clientes', icon: 'people-circle-outline' },
     { label: 'Transferencias', path: '/admin/transferencias', icon: 'swap-horizontal-outline' },
     { label: 'Cuadres', path: '/admin/cuadres', icon: 'wallet-outline' },

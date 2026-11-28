@@ -1,5 +1,27 @@
 [
   {
+    "id": "2026-11-28-cambios-garantias",
+    "fecha": "2026-11-28",
+    "hora": "17:30",
+    "titulo": "Cambios y garantías (ya no se devuelve plata)",
+    "cuerpo": "Devoluciones ahora se llama Cambios y garantías: en el negocio no se devuelve plata, solo se registran cambios y garantías. Cada garantía tiene su estado (recibida, en arreglo con…, esperando repuesto, lista, en camino, entregada o no tiene arreglo) con su historial, y las que siguen sin resolver salen arriba. Cada uno tiene su rótulo para el domiciliario, y el domicilio lo paga el negocio y queda en Gastos. En un cambio por otro producto, la comisión del vendedor queda por el producto nuevo (el ajuste va en su próximo pago).",
+    "roles": [
+      "admin",
+      "despachador",
+      "local",
+      "vendedor"
+    ],
+    "secciones": [
+      {
+        "titulo": "Aviso de la 1 p. m.",
+        "pasos": [
+          "Si hay garantías sin resolver, a la 1 p. m. llega un aviso al celular de administración y despacho.",
+          "Desde esa hora sale una franja arriba en la app hasta que se resuelvan."
+        ]
+      }
+    ]
+  },
+  {
     "id": "2026-11-28-barra-tu",
     "fecha": "2026-11-28",
     "hora": "18:10",

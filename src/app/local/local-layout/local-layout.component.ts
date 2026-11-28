@@ -18,7 +18,7 @@ export class LocalLayoutComponent {
     { label: 'Ventas', path: '/local', icon: 'receipt-outline' },
     { label: 'Catálogo', path: '/local/catalogo', icon: 'book-outline' },
     { label: 'Clientes', path: '/local/clientes', icon: 'people-circle-outline' },
-    { label: 'Devoluciones', path: '/local/devoluciones', icon: 'return-down-back-outline' },
+    { label: 'Cambios y garantías', path: '/local/devoluciones', icon: 'return-down-back-outline' },
     { label: 'Calendario', path: '/local/calendario', icon: 'calendar-outline' },
     { label: 'Actualizaciones', path: '/local/actualizaciones', icon: 'sparkles-outline' },
     { label: 'Mi perfil', path: '/local/perfil', icon: 'person-circle-outline' },

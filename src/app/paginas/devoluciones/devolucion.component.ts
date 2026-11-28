@@ -6,6 +6,8 @@ import { mensajeError, pesos } from '../../shared/formato';
 import { formatoFechaCO } from '../../shared/fecha-colombia';
 import { PesosDirective } from '../../shared/pesos/pesos.directive';
 import { ToastService } from '../../shared/toast/toast.service';
+import { RotuloService } from '../../shared/rotulo.service';
+import { imprimirRotuloDevolucion } from './rotulo-devolucion';
 
 interface ProdNuevo { id: string; nombre: string; sku: string | null; precio_sugerido: number; stock: number }
 const normal = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -98,14 +100,13 @@ const MOTIVOS = [
     <button class="velo" aria-label="Cerrar" (click)="cerrar.emit()"></button>
     <div class="hoja hoja-centro" role="dialog" aria-labelledby="t-dev">
       @if (pedidoS(); as p) {
-        <div class="hoja-head"><h2 id="t-dev">Devolución o garantía · #{{ p.numero }}</h2></div>
+        <div class="hoja-head"><h2 id="t-dev">Cambio o garantía · #{{ p.numero }}</h2></div>
         <div class="hoja-body">
           <p class="resumen"><strong>{{ p.cliente_nombre }}</strong> · {{ pesos(p.total) }}
             @if (p.entregado_at) { · entregado el {{ dia(p.entregado_at) }} }@if (p.vendedor) { · vendió {{ p.vendedor }} }</p>
 
           <div class="campo"><span class="etq">¿Qué pasó?</span>
             <div class="tipos">
-              <button type="button" class="op" [class.on]="tipo() === 'devolucion'" (click)="elegirTipo('devolucion')">Devolución<small>Se le devuelve la plata</small></button>
               <button type="button" class="op" [class.on]="tipo() === 'cambio'" (click)="elegirTipo('cambio')">Cambio<small>Lo cambia por otro</small></button>
               <button type="button" class="op" [class.on]="tipo() === 'garantia'" (click)="elegirTipo('garantia')">Garantía<small>Falló y se responde</small></button>
             </div>
@@ -128,7 +129,7 @@ const MOTIVOS = [
           </div>
 
           @if (tipo() === 'garantia') {
-            <p class="nota-com">En garantía no se toca el inventario: solo queda registrado el producto y por qué se deja. Después le pones el técnico desde <strong>Devoluciones</strong>.</p>
+            <p class="nota-com">En garantía no se toca el inventario: solo queda registrado el producto y por qué se deja. Después le cambias el estado (en arreglo, lista, entregada…) desde <strong>Cambios y garantías</strong>.</p>
             <div class="campo"><label for="dv-pq">¿Por qué se deja en garantía? <span class="obl">*</span></label>
               <textarea id="dv-pq" rows="3" maxlength="300" [(ngModel)]="nota" placeholder="Ej: no prende, la batería no carga, hace un ruido raro…"></textarea></div>
           } @else {
@@ -148,18 +149,7 @@ const MOTIVOS = [
           </div>
           }
 
-          @if (tipo() === 'devolucion') {
-            <div class="fila-campos">
-              <div class="campo"><label for="dv-re">Se le devuelve</label><input pesos id="dv-re" class="num" [(ngModel)]="reembolso" /></div>
-              <div class="campo"><label for="dv-me">¿Cómo?</label>
-                <select id="dv-me" [(ngModel)]="metodo"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="otro">Otro</option></select></div>
-            </div>
-            <p class="nota-com">Valor de lo que devuelve: {{ pesos(valorSel()) }}</p>
-            @if (p.vendedor) {
-              <label class="check"><input type="checkbox" [(ngModel)]="descontarComision" />
-                <span>Descontarle a {{ p.vendedor }} su comisión de estas unidades en su próxima liquidación</span></label>
-            }
-          } @else if (tipo() === 'cambio') {
+          @if (tipo() === 'cambio') {
             <div class="campo"><span class="etq">¿Por cuál lo cambia?</span>
               <div class="estados">
                 <button type="button" class="op" [class.on]="!porOtro()" (click)="porOtro.set(false)">Por el mismo<small>Otro igual</small></button>
@@ -183,8 +173,11 @@ const MOTIVOS = [
                   <span>Producto nuevo</span><span>{{ pesos(totalNuevo()) }}</span>
                   <span class="fin" [class.paga]="diferencia() > 0">{{ diferencia() < 0 ? 'Vale menos' : 'El cliente paga' }}</span><span class="fin" [class.paga]="diferencia() > 0">{{ pesos(diferencia()) }}</span>
                 </div>
+                @if (p.vendedor) {
+                  <p class="nota-com">La comisión de {{ p.vendedor }} queda por el producto nuevo (el ajuste va en su próximo pago).</p>
+                }
                 @if (diferencia() < 0) {
-                  <p class="error" style="margin: 0">El producto nuevo vale menos que lo que devuelve. Para eso usa Devolución.</p>
+                  <p class="error" style="margin: 0">El producto nuevo vale menos que lo que devuelve. En el negocio no se devuelve plata: escoge uno de igual o más valor.</p>
                 } @else if (diferencia() > 0) {
                   <div class="campo"><label for="dv-md">¿Cómo pagó la diferencia?</label>
                     <select id="dv-md" [(ngModel)]="metodoDif"><option value="efectivo">Efectivo (entra a la caja del local)</option><option value="transferencia">Transferencia</option><option value="otro">Otro</option></select></div>
@@ -205,9 +198,14 @@ const MOTIVOS = [
             }
           }
 
+          <div class="campo"><label for="dv-dom">Domicilio (lo paga el negocio)</label>
+            <input pesos id="dv-dom" class="num" [(ngModel)]="domicilio" placeholder="$ 0" />
+            <small class="nota-com">Si un domiciliario va donde el cliente. Queda anotado en Gastos.</small></div>
+          <label class="check"><input type="checkbox" [(ngModel)]="conRotulo" /> <span>Imprimir el rótulo para el domiciliario</span></label>
+
           @if (puedeFotos()) {
             @if (conFotos() || fotos().length) {
-              <app-comprobantes-input titulo="Fotos" pista="Foto del producto o del comprobante del reembolso." [rutas]="fotos()"
+              <app-comprobantes-input titulo="Fotos" pista="Foto del producto." [rutas]="fotos()"
                 (cambio)="fotos.set($event)"></app-comprobantes-input>
             } @else {
               <button type="button" class="b" (click)="conFotos.set(true)">Agregar fotos (opcional)</button>
@@ -223,7 +221,7 @@ const MOTIVOS = [
           <button class="b b-pri" (click)="guardar()" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Registrar' }}</button>
         </div>
       } @else {
-        <div class="hoja-head"><h2 id="t-dev">Registrar devolución</h2></div>
+        <div class="hoja-head"><h2 id="t-dev">Registrar cambio o garantía</h2></div>
         <div class="hoja-body">
           @if (fijo()) {
             <p class="nota-com">{{ buscando() ? 'Cargando el pedido…' : '' }}</p>
@@ -234,7 +232,7 @@ const MOTIVOS = [
                 <button class="b b-pri" (click)="buscar()" [disabled]="buscando()">{{ buscando() ? 'Buscando…' : 'Buscar' }}</button>
               </div>
             </div>
-            <p class="nota-com">Solo se registran devoluciones, cambios y garantías de pedidos entregados.</p>
+            <p class="nota-com">Solo se registran cambios y garantías de pedidos entregados. En el negocio no se devuelve plata.</p>
           }
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
         </div>
@@ -248,6 +246,7 @@ const MOTIVOS = [
 export class DevolucionComponent implements OnInit {
   private sb = inject(SupabaseService);
   private toast = inject(ToastService);
+  private rotulos = inject(RotuloService);
 
   /** El pedido ya cargado con pedido_para_devolucion */
   @Input() pedido: PedidoDevolucion | null = null;
@@ -265,7 +264,11 @@ export class DevolucionComponent implements OnInit {
   buscando = signal(false);
   numeroTxt: number | null = null;
 
-  tipo = signal<Tipo>('devolucion');
+  /** En el negocio no se devuelve plata: solo cambios y garantías */
+  tipo = signal<Tipo>('cambio');
+  /** Domicilio de ir donde el cliente: lo paga el negocio (va a Gastos) */
+  domicilio: number | null = null;
+  conRotulo = true;
   motivo = signal('defectuoso');
   estado = signal<'vuelve_stock' | 'danado'>('vuelve_stock');
   cant = signal<Record<string, number>>({});
@@ -342,7 +345,8 @@ export class DevolucionComponent implements OnInit {
   private usar(p: PedidoDevolucion): void {
     this.error.set('');
     this.pedidoS.set(p);
-    this.tipo.set('devolucion');
+    this.tipo.set('cambio');
+    this.domicilio = null;
     this.fotos.set([]);
     this.conFotos.set(false);
     // Con un solo producto (y algo por devolver), ya queda elegido
@@ -405,34 +409,62 @@ export class DevolucionComponent implements OnInit {
     const items = Object.entries(this.cant()).filter(([, n]) => n > 0).map(([id, n]) => ({ item_id: id, cantidad: n }));
     if (!items.length) return this.error.set('Elige qué productos y cuántos.');
     const t = this.tipo();
-    if (t === 'devolucion' && (this.reembolso ?? 0) > Number(p.total)) return this.error.set('El reembolso no puede ser mayor que el pedido.');
     if (t === 'garantia' && !this.nota.trim()) return this.error.set('Escribe por qué se deja en garantía.');
     this.error.set('');
     if (t === 'cambio' && this.porOtro()) return this.guardarOtro(p.id, items);
     this.guardando.set(true);
-    const { error } = await this.sb.client.rpc('registrar_devolucion', {
+    const { data: id, error } = await this.sb.client.rpc('registrar_devolucion', {
       p_pedido: p.id, p_items: items, p_tipo: t, p_motivo: t === 'garantia' ? 'defectuoso' : this.motivo(),
       p_estado_producto: t === 'garantia' ? 'vuelve_stock' : this.estado(),
-      p_reemplazo: t === 'cambio' && this.reemplazo, p_reembolso: t === 'devolucion' ? Number(this.reembolso) || 0 : 0,
-      p_metodo: this.metodo, p_descontar_comision: t === 'devolucion' && this.descontarComision, p_nota: this.nota.trim(), p_fotos: this.fotos(),
+      p_reemplazo: t === 'cambio' && this.reemplazo, p_reembolso: 0,
+      p_metodo: null, p_descontar_comision: false, p_nota: this.nota.trim(), p_fotos: this.fotos(),
     });
+    if (error) {
+      this.guardando.set(false);
+      return this.error.set(mensajeError(error));
+    }
+    await this.despues(Number(id));
     this.guardando.set(false);
-    if (error) return this.error.set(mensajeError(error));
+    this.toast.ok(t === 'garantia' ? 'Garantía registrada' : 'Cambio registrado');
     this.registrado.emit();
+  }
+
+  /** Lo de después de registrar: el domicilio a Gastos y el rótulo para el domiciliario */
+  private async despues(id: number): Promise<void> {
+    if (!id) return;
+    const dom = Number(this.domicilio) || 0;
+    if (dom > 0) {
+      const { error } = await this.sb.client.rpc('devolucion_domicilio', { p_id: id, p_valor: dom });
+      if (error) this.toast.error('No se pudo anotar el domicilio: ' + mensajeError(error));
+    }
+    if (!this.conRotulo) return;
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+    const { data } = await this.sb.client.rpc('devoluciones_lista', { p_desde: hoy, p_hasta: hoy });
+    const d = ((data as { lista?: any[] } | null)?.lista ?? []).find((x) => Number(x.id) === id);
+    if (!d) return;
+    await imprimirRotuloDevolucion(this.rotulos, {
+      tipo: d.tipo, numero: d.numero, cliente: d.cliente, cliente_telefono: d.cliente_telefono, direccion: d.direccion, barrio: d.barrio,
+      fecha: d.fecha, items: d.items, reemplazo: d.reemplazo, nuevo_nombre: d.nuevo_nombre, nuevo_cantidad: d.nuevo_cantidad,
+      diferencia: d.diferencia, nota: d.nota, garantia_estado: d.garantia_estado,
+    });
   }
 
   private async guardarOtro(pedido: string, items: { item_id: string; cantidad: number }[]): Promise<void> {
     const n = this.nuevo();
     if (!n) return this.error.set('Elige el producto nuevo.');
-    if (this.diferencia() < 0) return this.error.set('El producto nuevo vale menos: para eso usa Devolución.');
+    if (this.diferencia() < 0) return this.error.set('El producto nuevo vale menos: escoge uno de igual o más valor.');
     this.guardando.set(true);
     const { data, error } = await this.sb.client.rpc('registrar_cambio_otro', {
       p_pedido: pedido, p_items: items, p_motivo: this.motivo(), p_estado_producto: this.estado(),
       p_producto_nuevo: n.id, p_cantidad_nuevo: this.cantNuevo(), p_metodo: this.metodoDif, p_nota: this.nota.trim(), p_fotos: this.fotos(),
     });
+    if (error) {
+      this.guardando.set(false);
+      return this.error.set(mensajeError(error));
+    }
+    const r = data as { id: number; diferencia: number; en_caja: boolean };
+    await this.despues(Number(r.id));
     this.guardando.set(false);
-    if (error) return this.error.set(mensajeError(error));
-    const r = data as { diferencia: number; en_caja: boolean };
     const dif = Number(r.diferencia);
     if (dif > 0 && this.metodoDif === 'efectivo' && !r.en_caja) {
       this.toast.ok(`Cambio registrado. Los ${pesos(dif)} no entraron a la caja (ya se cerró o no tienes acceso): guárdalos aparte.`);

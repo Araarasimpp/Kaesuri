@@ -532,9 +532,9 @@ export class ComisionesPage implements OnInit {
     this.pedidosV.set(await this.pedidosDe(id));
   }
 
-  /** Línea de descuento por una devolución (comisión negativa) */
+  /** Línea de ajuste por una devolución o un cambio por otro producto (no es un pedido) */
   esDevolucion(p: PedidoComision): boolean {
-    return Number(p.comision) < 0 || p.cliente_nombre?.startsWith('Devolución');
+    return Number(p.comision) < 0 || p.cliente_nombre?.startsWith('Devolución') || p.cliente_nombre?.startsWith('Cambio por');
   }
 
   async guardarDesde(): Promise<void> {

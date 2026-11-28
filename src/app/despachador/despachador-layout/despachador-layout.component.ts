@@ -1,3 +1,4 @@
+import { GarantiasAlertaComponent } from '../../shared/garantias-alerta/garantias-alerta.component';
 import { cambiarTemaConCirculo } from '../../shared/animar/animar';
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -37,7 +38,7 @@ interface MenuItem {
 @Component({
   selector: 'app-despachador-layout',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, IonIcon, NotificacionesComponent, CambiarAreaComponent, BarraMovilComponent, NavMovilComponent],
+  imports: [GarantiasAlertaComponent, CommonModule, RouterLink, RouterLinkActive, RouterOutlet, IonIcon, NotificacionesComponent, CambiarAreaComponent, BarraMovilComponent, NavMovilComponent],
   templateUrl: './despachador-layout.component.html',
   styleUrls: ['./despachador-layout.component.scss'],
 })
@@ -53,7 +54,7 @@ export class DespachadorLayoutComponent {
     { label: 'Ranking', path: '/despachador/ranking', icon: 'trophy-outline' },
     { label: 'Novedades', path: '/despachador/novedades', icon: 'alert-circle-outline' },
     { label: 'Inventario', path: '/despachador/inventario', icon: 'file-tray-stacked-outline' },
-    { label: 'Devoluciones', path: '/despachador/devoluciones', icon: 'return-down-back-outline' },
+    { label: 'Cambios y garantías', path: '/despachador/devoluciones', icon: 'return-down-back-outline' },
   { label: 'Calendario', path: '/despachador/calendario', icon: 'calendar-outline' },
   { label: 'Actualizaciones', path: '/despachador/actualizaciones', icon: 'sparkles-outline' },
   ];
