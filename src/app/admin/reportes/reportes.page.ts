@@ -8,6 +8,7 @@ import { hoyColombiaISO, inicioDiaColombia, finDiaColombia, formatoFechaCO } fro
 import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import { CalificacionesComponent } from './calificaciones.component';
 import { HorasVentasComponent } from './horas-ventas.component';
+import { MesContraMesComponent } from './mes-contra-mes.component';
 
 interface ItemReporte {
   nombre: string;
@@ -43,7 +44,7 @@ type FiltroEstado = 'todos' | EstadoPedido;
 @Component({
   selector: 'app-reportes',
   standalone: true,
-  imports: [SkeletonComponent, CommonModule, FormsModule, CalificacionesComponent, HorasVentasComponent],
+  imports: [SkeletonComponent, CommonModule, FormsModule, CalificacionesComponent, HorasVentasComponent, MesContraMesComponent],
   templateUrl: './reportes.page.html',
   styleUrls: ['./reportes.page.scss'],
 })
@@ -57,7 +58,7 @@ export class ReportesPage implements OnInit {
   estado: FiltroEstado = 'todos';
   /** Domicilios, ventas del local o todas */
   canal: 'todos' | 'domicilio' | 'local' = 'todos';
-  pestana: 'pedidos' | 'horas' = 'pedidos';
+  pestana: 'pedidos' | 'horas' | 'meses' = 'pedidos';
 
   vendedores: Vendedor[] = [];
   filas: FilaReporte[] = [];

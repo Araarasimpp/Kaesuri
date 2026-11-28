@@ -165,6 +165,8 @@ export class NotificacionesService {
     if (['barrios', 'deudas', 'transferencias'].includes(n.enlace ?? '') && rol === 'admin') return `${raiz}/${n.enlace}`;
     if (n.enlace === 'calendario') return `${raiz}/calendario`;
     if (n.enlace === 'ventas-local') return rol === 'admin' ? `${raiz}/ventas-local` : raiz;
+    // Resumen de la semana (y otros avisos del ranking): abre el Ranking del área
+    if (n.enlace === 'ranking' && rol !== 'venta_local' && rol !== 'recolector') return `${raiz}/ranking`;
     if (rol === 'vendedor') return raiz;
     if (rol === 'domiciliario') return n.enlace === 'cuadres' ? raiz + '/cuadres' : raiz;
     if (n.enlace === 'recolector') return rol === 'recolector' ? raiz : `${raiz}/recolector`;

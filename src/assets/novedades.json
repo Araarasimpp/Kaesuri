@@ -1,5 +1,25 @@
 [
   {
+    "id": "2026-11-28-mes-contra-mes",
+    "fecha": "2026-11-28",
+    "hora": "12:30",
+    "titulo": "Reportes: Mes contra mes",
+    "cuerpo": "En Reportes hay una pestaña nueva que compara el mes con el mes pasado y con el mismo mes del año pasado: ventas, pedidos, ganancia, comisiones, gastos y utilidad. Si el mes va en curso, compara los mismos días.",
+    "roles": [
+      "admin"
+    ]
+  },
+  {
+    "id": "2026-11-28-resumen-semanal",
+    "fecha": "2026-11-28",
+    "hora": "12:25",
+    "titulo": "Tu resumen de la semana",
+    "cuerpo": "Cada domingo a las 7 p. m. te llega un aviso con lo que vendiste en la semana, lo que ganaste, tu puesto y lo que más vendiste. Al tocarlo se abre el Ranking.",
+    "roles": [
+      "vendedor"
+    ]
+  },
+  {
     "id": "2026-11-28-despachar-qr",
     "fecha": "2026-11-28",
     "hora": "12:00",

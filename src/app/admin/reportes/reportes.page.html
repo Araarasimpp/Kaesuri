@@ -48,6 +48,11 @@
   <div class="pestanas" role="tablist">
     <button type="button" role="tab" [class.on]="pestana === 'pedidos'" [attr.aria-selected]="pestana === 'pedidos'" (click)="pestana = 'pedidos'">Pedidos</button>
     <button type="button" role="tab" [class.on]="pestana === 'horas'" [attr.aria-selected]="pestana === 'horas'" (click)="pestana = 'horas'">Horas y días</button>
+    <button type="button" role="tab" [class.on]="pestana === 'meses'" [attr.aria-selected]="pestana === 'meses'" (click)="pestana = 'meses'">Mes contra mes</button>
+  </div>
+
+  <div class="table-card" *ngIf="pestana === 'meses'">
+    <div style="padding: 16px 20px"><app-mes-contra-mes></app-mes-contra-mes></div>
   </div>
 
   <div class="table-card" *ngIf="pestana === 'horas'">
