@@ -12,6 +12,10 @@ export const RECOLECTOR_ROUTES: Routes = [
     component: RecolectorLayoutComponent,
     children: [
       {
+        path: 'tu',
+        loadComponent: () => import('../paginas/tu/tu.page').then((m) => m.TuPage),
+      },
+      {
         path: 'perfil',
         loadComponent: () => import('../paginas/perfil/perfil.page').then((m) => m.PerfilPage),
       },

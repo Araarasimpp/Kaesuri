@@ -1,5 +1,20 @@
 [
   {
+    "id": "2026-11-28-barra-tu",
+    "fecha": "2026-11-28",
+    "hora": "18:10",
+    "titulo": "Nueva barra de abajo y la pestaña Tú",
+    "cuerpo": "En el celular la barra de abajo ahora es de vidrio: una burbuja marca dónde estás y, si deslizas el dedo por la barra, la burbuja lo sigue y abre la pestaña donde la sueltes. El botón Más pasó a ser Tú (con tu foto): ahí ves tu foto, tu nombre y tu estado (activo, ausente o invisible), lo que más usas, todas las páginas, cambiar de área y cerrar sesión. Las páginas que abres desde Tú tienen un botón para volver arriba a la izquierda.",
+    "roles": [
+      "admin",
+      "despachador",
+      "vendedor",
+      "domiciliario",
+      "local",
+      "recolector"
+    ]
+  },
+  {
     "id": "2026-11-28-animaciones",
     "fecha": "2026-11-28",
     "hora": "17:40",

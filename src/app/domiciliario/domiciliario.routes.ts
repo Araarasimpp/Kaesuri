@@ -11,6 +11,10 @@ export const DOMICILIARIO_ROUTES: Routes = [
     component: DomiciliarioLayoutComponent,
     children: [
       {
+        path: 'tu',
+        loadComponent: () => import('../paginas/tu/tu.page').then((m) => m.TuPage),
+      },
+      {
         path: 'perfil',
         loadComponent: () => import('../paginas/perfil/perfil.page').then((m) => m.PerfilPage),
       },

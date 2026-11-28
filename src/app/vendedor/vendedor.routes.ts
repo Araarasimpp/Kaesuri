@@ -11,6 +11,10 @@ export const VENDEDOR_ROUTES: Routes = [
     component: VendedorLayoutComponent,
     children: [
       {
+        path: 'tu',
+        loadComponent: () => import('../paginas/tu/tu.page').then((m) => m.TuPage),
+      },
+      {
         path: 'perfil',
         loadComponent: () => import('../paginas/perfil/perfil.page').then((m) => m.PerfilPage),
       },

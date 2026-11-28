@@ -11,6 +11,10 @@ export const DESPACHADOR_ROUTES: Routes = [
     component: DespachadorLayoutComponent,
     children: [
       {
+        path: 'tu',
+        loadComponent: () => import('../paginas/tu/tu.page').then((m) => m.TuPage),
+      },
+      {
         path: 'perfil',
         loadComponent: () => import('../paginas/perfil/perfil.page').then((m) => m.PerfilPage),
       },
