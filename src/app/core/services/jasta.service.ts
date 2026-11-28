@@ -33,6 +33,21 @@ export interface EntregadoJasta {
   cuadre: 'por_cuadrar' | 'por_confirmar' | 'cuadrado';
 }
 
+/** Respuesta al asignar o quitar un pedido escaneado en Despachar */
+export interface ResultadoDespacho {
+  ok: boolean;
+  texto: string;
+  repetido?: boolean;
+}
+
+/** Pedido de Jasta en la ruta de un domiciliario (para Despachar) */
+export interface ParadaJasta {
+  id: number;
+  cliente_nombre: string;
+  barrio: string | null;
+  asignado_at: string | null;
+}
+
 export interface ResumenJasta {
   vinculado: boolean;
   /** Canal de avisos en vivo de Jasta para este domiciliario */
@@ -83,6 +98,28 @@ export class JastaService {
 
   entregadas(desde: string | null, hasta: string | null): Promise<EntregadoJasta[]> {
     return this.llamar<EntregadoJasta[]>({ accion: 'entregadas', desde, hasta });
+  }
+
+  // ---- Despachar con QR (solo admin o despachador: Jasta lo comprueba con esta app)
+
+  /** Quien despacha escaneó un rótulo de Jasta: se le asigna a ese domiciliario allá */
+  asignar(domiciliarioId: string, pedido: number): Promise<ResultadoDespacho> {
+    return this.llamar<ResultadoDespacho>({ accion: 'asignar', domiciliario_id: domiciliarioId, pedido });
+  }
+
+  /** Se escaneó por error: el pedido sale de la ruta y vuelve a Alistados en Jasta */
+  quitar(domiciliarioId: string, pedido: number): Promise<ResultadoDespacho> {
+    return this.llamar<ResultadoDespacho>({ accion: 'quitar', domiciliario_id: domiciliarioId, pedido });
+  }
+
+  /** Nuevo orden de su ruta de Jasta (arrastrado en Despachar): nueva hora de asignación de cada pedido */
+  async ordenar(domiciliarioId: string, items: { id: number; at: string }[]): Promise<void> {
+    await this.llamar({ accion: 'ordenar', domiciliario_id: domiciliarioId, items });
+  }
+
+  /** Lo que lleva en ruta ese domiciliario en Jasta */
+  rutaDe(domiciliarioId: string): Promise<{ vinculado: boolean; en_ruta: ParadaJasta[] }> {
+    return this.llamar({ accion: 'ruta_de', domiciliario_id: domiciliarioId });
   }
 
   /** Avisa cada vez que cambia un pedido o un cuadre de este domiciliario en Jasta */

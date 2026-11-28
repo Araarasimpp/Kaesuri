@@ -1,3 +1,6 @@
+// Copia de la función jasta-puente del proyecto de Variedades JYB (Kaesuri), que usa la app de Jasta.
+// Se despliega en Kaesuri (no en Jasta) con verify_jwt = false.
+//
 // Puente para que el domiciliario entregue pedidos de Variedades JYB desde la app de Jasta.
 //
 // La app de Jasta llama aquí con su propia sesión (Authorization: Bearer <token de Jasta>).
@@ -10,6 +13,11 @@
 // POST { accion: 'entregar', pedido_id, metodo, efectivo?, comprobantes? }  comprobantes = ['sb://comprobantes/…'] de Jasta
 // POST { accion: 'cerrar_cuadre' }
 // POST { accion: 'entregadas', desde?, hasta? }  (ISO)
+// POST { accion: 'asignar', mensajero_id, numero }   quien despacha en Jasta escanea un rótulo de JYB
+// POST { accion: 'ruta_de', mensajero_id }           lo que lleva ese mensajero en JYB (para despachar)
+// POST { accion: 'quitar', mensajero_id, numero }    se escaneó por error: sale de la ruta y vuelve a pendientes
+// POST { accion: 'ordenar', mensajero_id, items: [{ numero, at }] }   orden de la ruta arrastrado en Despachar
+// POST { accion: 'novedad', pedido_id, motivo, detalle?, accion_pedido }   no pudo entregar ('reintentar' o 'devolver')
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // Proyecto de Jasta (la llave es la publicable)
@@ -36,6 +44,23 @@ async function usuarioJasta(token: string): Promise<{ id: string; email: string 
   if (!r.ok) return null;
   const u = await r.json();
   return u?.id && u?.email ? { id: u.id, email: u.email } : null;
+}
+
+/**
+ * Correo del mensajero de Jasta. Jasta solo lo da si quien llama puede despachar
+ * (admin o alistamiento), así que esto también comprueba el permiso.
+ */
+async function correoMensajero(token: string, mensajeroId: unknown): Promise<string> {
+  const id = Number(mensajeroId);
+  if (!Number.isInteger(id) || id <= 0) throw new Error('Mensajero no válido');
+  const r = await fetch(`${JASTA_URL}/rest/v1/rpc/despacho_correo_mensajero`, {
+    method: 'POST',
+    headers: { apikey: JASTA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_mensajero: id }),
+  });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || typeof j !== 'string') throw new Error(j?.message || 'No tienes permiso para despachar');
+  return j;
 }
 
 /** Copia la foto del comprobante del bucket de Jasta al de Kaesuri y devuelve la ruta en Kaesuri */
@@ -108,6 +133,20 @@ Deno.serve(async (req) => {
       return responder({ ok: true });
     }
 
+    if (body.accion === 'novedad') {
+      const pedidoId = String(body.pedido_id ?? '');
+      if (!/^[0-9a-f-]{36}$/i.test(pedidoId)) return responder({ error: 'Pedido no válido' }, 400);
+      const { error } = await db.rpc('jasta_novedad', {
+        p_email: yo.email,
+        p_pedido_id: pedidoId,
+        p_motivo: String(body.motivo ?? ''),
+        p_detalle: typeof body.detalle === 'string' ? body.detalle.slice(0, 500) : null,
+        p_accion: String(body.accion_pedido ?? ''),
+      });
+      if (error) throw error;
+      return responder({ ok: true });
+    }
+
     if (body.accion === 'cerrar_cuadre') {
       const { data, error } = await db.rpc('jasta_cerrar_cuadre', { p_email: yo.email });
       if (error) throw error;
@@ -119,6 +158,44 @@ Deno.serve(async (req) => {
       const { data, error } = await db.rpc('jasta_entregadas', { p_email: yo.email, p_desde: fecha(body.desde), p_hasta: fecha(body.hasta) });
       if (error) throw error;
       return responder(data);
+    }
+
+    if (body.accion === 'asignar') {
+      const numero = Number(body.numero);
+      if (!Number.isInteger(numero) || numero <= 0) return responder({ error: 'Número de pedido no válido' }, 400);
+      const correo = await correoMensajero(token, body.mensajero_id);
+      const { data, error } = await db.rpc('jasta_asignar', { p_email_dom: correo, p_numero: numero, p_desp: yo.email });
+      if (error) throw error;
+      return responder(data);
+    }
+
+    if (body.accion === 'quitar') {
+      const numero = Number(body.numero);
+      if (!Number.isInteger(numero) || numero <= 0) return responder({ error: 'Número de pedido no válido' }, 400);
+      const correo = await correoMensajero(token, body.mensajero_id);
+      const { data, error } = await db.rpc('jasta_quitar', { p_email_dom: correo, p_numero: numero, p_desp: yo.email });
+      if (error) throw error;
+      return responder(data);
+    }
+
+    if (body.accion === 'ordenar') {
+      // Orden de la ruta arrastrado en Despachar: [{ numero, at }] con la nueva hora de asignación
+      const items = (Array.isArray(body.items) ? body.items : [])
+        .map((i: { numero?: unknown; at?: unknown }) => ({ numero: Number(i?.numero), at: String(i?.at ?? '') }))
+        .filter((i: { numero: number; at: string }) => Number.isInteger(i.numero) && i.numero > 0 && !isNaN(Date.parse(i.at)))
+        .slice(0, 200);
+      const correo = await correoMensajero(token, body.mensajero_id);
+      const { data, error } = await db.rpc('jasta_ordenar', { p_email_dom: correo, p_items: items });
+      if (error) throw error;
+      return responder({ ok: true, n: data });
+    }
+
+    if (body.accion === 'ruta_de') {
+      const correo = await correoMensajero(token, body.mensajero_id);
+      const { data, error } = await db.rpc('jasta_resumen', { p_email: correo });
+      if (error) throw error;
+      const r = data as { vinculado?: boolean; en_ruta?: unknown[] } | null;
+      return responder({ vinculado: !!r?.vinculado, en_ruta: r?.en_ruta ?? [] });
     }
 
     return responder({ error: 'Acción no válida' }, 400);

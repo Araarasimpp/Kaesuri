@@ -6,7 +6,28 @@
     </button>
   </div>
 
+  <!-- Modo sin señal: lo que se guardó en el celular y se envía solo al volver la señal -->
+  <p class="aviso-sin-senal" *ngIf="!sinSenal.enLinea() || sinSenal.pendientes().length" role="status">
+    <ion-icon [name]="sinSenal.enLinea() ? 'cloud-upload-outline' : 'cloud-offline-outline'" aria-hidden="true"></ion-icon>
+    <span *ngIf="!sinSenal.enLinea()">Estás sin señal. Puedes seguir entregando: se guarda en el celular.</span>
+    <span *ngIf="sinSenal.pendientes().length">
+      {{ sinSenal.pendientes().length === 1 ? '1 entrega guardada' : sinSenal.pendientes().length + ' cosas guardadas' }}
+      {{ sinSenal.enviando() ? '· enviando…' : sinSenal.enLinea() ? '· se envían en un momento' : '· se envían al volver la señal' }}
+    </span>
+  </p>
+
   <ng-container *ngIf="!loading; else cargando">
+    <section class="mi-ruta" *ngIf="siguienteParada as sig" aria-label="Mi ruta">
+      <div class="mr-txt">
+        <small>Siguiente parada · {{ paradas.length }} {{ paradas.length === 1 ? 'parada' : 'paradas' }} en tu ruta</small>
+        <strong>{{ sig.titulo }}</strong>
+        <span>{{ sig.texto }}</span>
+      </div>
+      <div class="mr-acc">
+        <a class="mr-b mr-waze" [href]="waze(sig)" target="_blank" rel="noopener"><app-icono-waze></app-icono-waze>Ir con Waze</a>
+        <a class="mr-b" *ngIf="paradas.length > 1" [href]="rutaCompleta()" target="_blank" rel="noopener"><ion-icon name="map-outline"></ion-icon>Toda la ruta en Maps</a>
+      </div>
+    </section>
     <p class="ayuda-ruta" *ngIf="paradas.length > 1">Mantén presionada una tarjeta y muévela para ordenar tu ruta.</p>
     <div class="lista" [class.ordenando]="arrastrandoId !== null" *ngIf="paradas.length; else vacio">
       <ng-container *ngFor="let parada of paradas; let i = index; trackBy: trackParada">
@@ -55,32 +76,28 @@
           <p *ngFor="let linea of p.productos.split('\n')">{{ linea }}</p>
         </div>
 
+        <!-- Botones de la tarjeta (como en Jasta): fila compacta de íconos y abajo No se pudo / Entregar -->
         <div class="acciones">
-          <button class="accion accion-llamar" (click)="llamar(p)" [disabled]="!p.cliente_telefono">
-            <ion-icon name="call-outline"></ion-icon>
-            <span>Llamar</span>
+          <button type="button" class="accion accion-llamar" (click)="llamar(p)" [disabled]="!p.cliente_telefono">
+            <ion-icon name="call"></ion-icon><span>Llamar</span>
           </button>
-          <button class="accion accion-whatsapp" (click)="whatsapp(p)" [disabled]="!p.cliente_telefono">
-            <ion-icon name="logo-whatsapp"></ion-icon>
-            <span>WhatsApp</span>
+          <button type="button" class="accion accion-whatsapp" (click)="whatsapp(p)" [disabled]="!p.cliente_telefono">
+            <ion-icon name="logo-whatsapp"></ion-icon><span>WhatsApp</span>
           </button>
-          <button class="accion accion-navegar" (click)="navegar(p)">
-            <ion-icon name="navigate-outline"></ion-icon>
-            <span>Navegar</span>
-          </button>
-        </div>
-
-        <div class="acciones-extra">
-          <button type="button" class="btn-extra" *ngIf="hayCuentas" (click)="qr = { total: p.total, detalle: 'Pedido #' + p.numero + ' · ' + p.cliente_nombre }"
+          <a class="accion accion-waze" [href]="waze(p)" target="_blank" rel="noopener"><app-icono-waze></app-icono-waze><span>Waze</span></a>
+          <a class="accion accion-navegar" [href]="mapa(p)" target="_blank" rel="noopener"><ion-icon name="navigate"></ion-icon><span>Mapa</span></a>
+          <button type="button" class="accion accion-qr" *ngIf="hayCuentas" (click)="qr = { total: p.total, detalle: 'Pedido #' + p.numero + ' · ' + p.cliente_nombre }"
             aria-label="Mostrar el QR para que el cliente pague por transferencia">
-            <ion-icon name="qr-code-outline" aria-hidden="true"></ion-icon>QR de pago
-          </button>
-          <button type="button" class="btn-extra btn-novedad" (click)="novedadDe = p">
-            <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>No se pudo entregar
+            <ion-icon name="qr-code-outline"></ion-icon><span>QR</span>
           </button>
         </div>
 
-        <button class="btn-entregar" (click)="abrirEntrega(p)">Marcar entregado</button>
+        <div class="acciones-fin">
+          <button type="button" class="btn-extra btn-novedad" (click)="novedadDe = p">
+            <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>No se pudo
+          </button>
+          <button type="button" class="btn-entregar" (click)="abrirEntrega(p)">Marcar entregado</button>
+        </div>
       </div>
 
       <div class="pedido-card jasta" *ngIf="parada.jasta as p" [class.arrastrando]="arrastrandoId === parada.clave"
@@ -110,18 +127,14 @@
         </div>
 
         <div class="acciones">
-          <button class="accion accion-llamar" (click)="llamar(p)" [disabled]="!p.cliente_telefono">
-            <ion-icon name="call-outline"></ion-icon>
-            <span>Llamar</span>
+          <button type="button" class="accion accion-llamar" (click)="llamar(p)" [disabled]="!p.cliente_telefono">
+            <ion-icon name="call"></ion-icon><span>Llamar</span>
           </button>
-          <button class="accion accion-whatsapp" (click)="whatsapp(p)" [disabled]="!p.cliente_telefono">
-            <ion-icon name="logo-whatsapp"></ion-icon>
-            <span>WhatsApp</span>
+          <button type="button" class="accion accion-whatsapp" (click)="whatsapp(p)" [disabled]="!p.cliente_telefono">
+            <ion-icon name="logo-whatsapp"></ion-icon><span>WhatsApp</span>
           </button>
-          <button class="accion accion-navegar" (click)="navegar(p)">
-            <ion-icon name="navigate-outline"></ion-icon>
-            <span>Navegar</span>
-          </button>
+          <a class="accion accion-waze" [href]="waze(p)" target="_blank" rel="noopener"><app-icono-waze></app-icono-waze><span>Waze</span></a>
+          <a class="accion accion-navegar" [href]="mapa(p)" target="_blank" rel="noopener"><ion-icon name="navigate"></ion-icon><span>Mapa</span></a>
         </div>
 
         <button class="btn-entregar" (click)="abrirEntregaJasta(p)">Marcar entregado</button>

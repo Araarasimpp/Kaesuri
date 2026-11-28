@@ -1,9 +1,9 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, effect, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircleOutline, callOutline, chatbubbleEllipsesOutline, logoWhatsapp, navigateOutline, qrCodeOutline } from 'ionicons/icons';
+import { alertCircleOutline, call, callOutline, cloudOfflineOutline, cloudUploadOutline, chatbubbleEllipsesOutline, logoWhatsapp, mapOutline, navigate, navigateOutline, qrCodeOutline } from 'ionicons/icons';
 import { RealtimeChannel } from '@supabase/supabase-js';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { nombreConVariante } from '../../shared/variante';
@@ -19,6 +19,9 @@ import { QrPagoComponent } from '../../shared/qr-pago/qr-pago.component';
 import { cargarCuentas } from '../../shared/qr-pago/cuentas-pago';
 import { ToastService } from '../../shared/toast/toast.service';
 import { MetodoPago } from '../../shared/models/models';
+import { IconoWazeComponent } from '../../shared/icono-waze/icono-waze.component';
+import { lugarParaMapa } from '../../shared/direccion-mapa';
+import { SinSenalService } from '../../shared/sin-senal.service';
 
 interface PedidoRuta {
   id: string;
@@ -56,7 +59,7 @@ interface EntregaJasta {
 @Component({
   selector: 'app-inicio-domiciliario',
   standalone: true,
-  imports: [SkeletonComponent, CommonModule, IonIcon, EntregarPedidoComponent, ChatHojaComponent, EntregasHechasComponent, NovedadComponent, QrPagoComponent],
+  imports: [IconoWazeComponent, SkeletonComponent, CommonModule, IonIcon, EntregarPedidoComponent, ChatHojaComponent, EntregasHechasComponent, NovedadComponent, QrPagoComponent],
   templateUrl: './inicio.page.html',
   styleUrls: ['./inicio.page.scss'],
 })
@@ -95,8 +98,20 @@ export class InicioDomiciliarioPage implements OnInit, OnDestroy {
   novedadDe: PedidoRuta | null = null;
   private toast = inject(ToastService);
 
+  /** Modo sin señal: lo entregado sin internet queda en el celular hasta que se envía */
+  sinSenal = inject(SinSenalService);
+
   constructor(private supabase: SupabaseService, private jastas: JastaService, private cdr: ChangeDetectorRef) {
-    addIcons({ alertCircleOutline, callOutline, chatbubbleEllipsesOutline, logoWhatsapp, navigateOutline, qrCodeOutline });
+    // Cuando se envía lo guardado sin señal, la ruta se recarga
+    effect(() => {
+      if (this.sinSenal.enviados()) void this.cargarPedidos();
+    });
+    // Lo que se guardó sin señal sale de la ruta de una vez
+    effect(() => {
+      this.sinSenal.pendientes();
+      this.cdr.markForCheck();
+    });
+    addIcons({ alertCircleOutline, call, callOutline, cloudOfflineOutline, cloudUploadOutline, chatbubbleEllipsesOutline, logoWhatsapp, mapOutline, navigate, navigateOutline, qrCodeOutline });
   }
 
   async ngOnInit(): Promise<void> {
@@ -157,15 +172,49 @@ export class InicioDomiciliarioPage implements OnInit, OnDestroy {
    */
   get paradas(): Parada[] {
     const pos = new Map(this.orden.map((clave, i) => [clave, i]));
-    return [
-      ...this.pedidos.map((p) => ({ clave: 'k:' + p.id, cuando: microsAsignado(p.asignado_at ?? p.created_at), kaesuri: p })),
-      ...(this.jasta?.en_ruta ?? []).map((p) => ({ clave: 'j:' + p.id, cuando: microsAsignado(p.asignado_at), jasta: p })),
-    ]
-      .sort((a, b) => a.cuando - b.cuando)
+    return this.rutaServidor()
       // El orden que armó el domiciliario (arrastrando) va primero; lo nuevo, después, en orden de asignación
       .map((p, i) => ({ p, k: pos.has(p.clave) ? pos.get(p.clave)! : 1e6 + i }))
       .sort((a, b) => a.k - b.k)
       .map((x) => x.p);
+  }
+
+  /** La ruta en el orden en que se la asignaron (o como la ordenó quien despacha en Despachar) */
+  private rutaServidor(): Parada[] {
+    return [
+      ...this.pedidos
+        .filter((p) => !this.sinSenal.idsPendientes().has(p.id))
+        .map((p) => ({ clave: 'k:' + p.id, cuando: microsAsignado(p.asignado_at ?? p.created_at), kaesuri: p })),
+      ...(this.jasta?.en_ruta ?? []).map((p) => ({ clave: 'j:' + p.id, cuando: microsAsignado(p.asignado_at), jasta: p })),
+    ]
+      .sort((a, b) => a.cuando - b.cuando);
+  }
+
+  /**
+   * Si quien despacha reordenó la ruta en Despachar, ese orden manda sobre el que se armó
+   * en este celular (como en Jasta): se compara con el orden del servidor de la última vez.
+   */
+  private revisarOrdenServidor(): void {
+    if (!this.usuarioId) return;
+    const servidor = this.rutaServidor().map((p) => p.clave);
+    if (!servidor.length) return;
+    const clave = this.claveOrden() + '-despacho';
+    try {
+      const antes: unknown = JSON.parse(localStorage.getItem(clave) || '[]');
+      if (Array.isArray(antes)) {
+        const hay = new Set(servidor);
+        const visto = new Set(antes);
+        const a = antes.filter((x) => hay.has(x));
+        const b = servidor.filter((x) => visto.has(x));
+        if (a.some((x, i) => x !== b[i])) {
+          this.orden = [];
+          this.guardarOrden();
+        }
+      }
+      localStorage.setItem(clave, JSON.stringify(servidor.slice(-300)));
+    } catch {
+      /* sin almacenamiento */
+    }
   }
 
   trackParada(_: number, p: Parada): string {
@@ -342,6 +391,7 @@ export class InicioDomiciliarioPage implements OnInit, OnDestroy {
       const r = await this.jastas.resumen();
       this.jasta = r;
       this.escucharJasta(r.vinculado ? r.canal ?? null : null);
+      this.revisarOrdenServidor();
       this.cdr.detectChanges();
     } catch {
       /* se reintenta en el próximo minuto */
@@ -430,6 +480,7 @@ export class InicioDomiciliarioPage implements OnInit, OnDestroy {
     }
 
     this.pedidos = pedidos as PedidoRuta[];
+    this.revisarOrdenServidor();
     this.loading = false;
     this.cdr.detectChanges();
   }
@@ -448,8 +499,35 @@ export class InicioDomiciliarioPage implements OnInit, OnDestroy {
   }
 
   navegar(pedido: { direccion: string | null; barrio: string | null }): void {
-    const destino = encodeURIComponent(`${pedido.direccion ?? ''}, ${pedido.barrio ?? ''}`);
-    window.open(`https://www.google.com/maps/dir/?api=1&destination=${destino}`, '_blank');
+    window.open(this.mapa(pedido), '_blank');
+  }
+
+  /** Google Maps con la ruta hasta esa dirección (solo vía y placa, y la ciudad) */
+  mapa(p: { direccion: string | null; barrio: string | null }): string {
+    return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(lugarParaMapa(p));
+  }
+
+  /** Waze abre la navegación directo a esa dirección */
+  waze(p: { direccion: string | null; barrio: string | null }): string {
+    return 'https://waze.com/ul?q=' + encodeURIComponent(lugarParaMapa(p)) + '&navigate=yes';
+  }
+
+  /** La primera parada de la ruta (en el orden que tiene el domiciliario) */
+  get siguienteParada(): { titulo: string; texto: string; direccion: string | null; barrio: string | null } | null {
+    const r = this.paradas[0];
+    const p = r?.kaesuri ?? r?.jasta;
+    if (!r || !p) return null;
+    const n = r.kaesuri ? '#' + r.kaesuri.numero : 'Jasta #' + r.jasta!.id;
+    return { titulo: `${n} · ${p.cliente_nombre}`, texto: [p.direccion, p.barrio].filter(Boolean).join(' · ') || 'Sin dirección', direccion: p.direccion, barrio: p.barrio };
+  }
+
+  /** Toda la ruta en Google Maps, en orden (Waze solo navega a un destino a la vez). Maps acepta hasta 9 paradas intermedias. */
+  rutaCompleta(): string {
+    const lugares = this.paradas.map((r) => lugarParaMapa((r.kaesuri ?? r.jasta)!)).slice(0, 10);
+    const destino = lugares[lugares.length - 1];
+    const intermedias = lugares.slice(0, -1);
+    return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(destino)
+      + (intermedias.length ? '&waypoints=' + encodeURIComponent(intermedias.join('|')) : '');
   }
 
   private normalizarTelefono(telefono: string): string {

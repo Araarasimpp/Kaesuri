@@ -19,8 +19,7 @@ import {
   fileTrayStackedOutline,
   returnDownBackOutline,
   sparklesOutline,
-  calendarOutline,
-} from 'ionicons/icons';
+  calendarOutline, qrCodeOutline } from 'ionicons/icons';
 import { ThemeService } from '../../core/services/theme.service';
 import { SupabaseService } from '../../core/services/supabase.service';
 
@@ -47,6 +46,7 @@ export class DespachadorLayoutComponent {
   menuItems: MenuItem[] = [
     { label: 'Inicio', path: '/despachador', icon: 'home-outline' },
     { label: 'Pedidos', path: '/despachador/pedidos', icon: 'receipt-outline' },
+    { label: 'Despachar', path: '/despachador/despachar', icon: 'qr-code-outline' },
     { label: 'Cuadres', path: '/despachador/cuadres', icon: 'wallet-outline' },
     { label: 'Tablero', path: '/despachador/tablero', icon: 'grid-outline' },
     { label: 'Ranking', path: '/despachador/ranking', icon: 'trophy-outline' },
@@ -58,7 +58,7 @@ export class DespachadorLayoutComponent {
   ];
 
   /** Las que se ven siempre en la barra de abajo del celular (las demás, en "Más") */
-  readonly navPrincipales = this.menuItems.filter((m) => ['/despachador', '/despachador/pedidos', '/despachador/cuadres', '/despachador/tablero'].includes(m.path));
+  readonly navPrincipales = this.menuItems.filter((m) => ['/despachador', '/despachador/pedidos', '/despachador/despachar', '/despachador/cuadres'].includes(m.path));
 
   constructor(
     public theme: ThemeService,
@@ -66,6 +66,7 @@ export class DespachadorLayoutComponent {
     private router: Router
   ) {
     addIcons({
+      qrCodeOutline,
       calendarOutline,
       sparklesOutline,
       returnDownBackOutline,

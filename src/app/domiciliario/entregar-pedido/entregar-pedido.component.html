@@ -50,9 +50,14 @@
       </button>
 
       <!-- Varias fotos (cámara o galería), como en Jasta: se suben de una vez -->
-      <div class="jt comprobantes" *ngIf="llevaComprobante">
+      <div class="jt comprobantes" *ngIf="llevaComprobante && !modoSinSenal">
         <app-comprobantes-input [rutas]="comprobantes" (cambio)="cambiarComprobantes($event)"></app-comprobantes-input>
       </div>
+      <!-- Sin señal: la foto queda en el celular y se sube sola cuando vuelva la señal -->
+      <label class="foto-local" *ngIf="llevaComprobante && modoSinSenal">
+        <input type="file" accept="image/*" capture="environment" (change)="fotoSinSenal($event)" />
+        <span>{{ fotoLocal ? 'Foto del comprobante lista (se sube al volver la señal)' : 'Tomar foto del comprobante' }}</span>
+      </label>
 
       <!-- Si el cliente transfirió de más, lo que sobra es propina: se te descuenta en el cuadre -->
       <label class="mixto-campo propina" *ngIf="llevaComprobante && !alConfirmar">
@@ -61,12 +66,14 @@
         <small>Si el cliente transfirió más del total. La propina en efectivo no se registra.</small>
       </label>
 
+      <p class="sin-senal" *ngIf="modoSinSenal">Estás sin señal: la entrega se guarda en el celular y se envía sola cuando vuelva.</p>
+
       <p class="error-msg" *ngIf="errorMsg">{{ errorMsg }}</p>
     </div>
 
     <footer class="modal-footer">
       <button class="btn-secondary" (click)="onCerrar()">Cancelar</button>
-      <button class="btn-primary" (click)="onConfirmar()" [disabled]="guardando || (llevaComprobante && !comprobantes.length)">
+      <button class="btn-primary" (click)="onConfirmar()" [disabled]="guardando || (llevaComprobante && !comprobantes.length && !fotoLocal)">
         {{ guardando ? 'Confirmando...' : 'Confirmar entrega' }}
       </button>
     </footer>

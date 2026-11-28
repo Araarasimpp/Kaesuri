@@ -40,8 +40,7 @@ import {
   calendarOutline,
   hourglassOutline,
   pricetagOutline,
-  helpBuoyOutline,
-} from 'ionicons/icons';
+  helpBuoyOutline, qrCodeOutline } from 'ionicons/icons';
 import { ThemeService } from '../../core/services/theme.service';
 import { SupabaseService } from '../../core/services/supabase.service';
 
@@ -69,6 +68,7 @@ export class AdminLayoutComponent {
   menuItems: MenuItem[] = [
     { label: 'Inicio', path: '/admin', icon: 'home-outline' },
     { label: 'Pedidos', path: '/admin/pedidos', icon: 'receipt-outline' },
+    { label: 'Despachar', path: '/admin/despachar', icon: 'qr-code-outline' },
     { label: 'Ventas del local', path: '/admin/ventas-local', icon: 'storefront-outline' },
     { label: 'Devoluciones', path: '/admin/devoluciones', icon: 'return-down-back-outline' },
     { label: 'Clientes', path: '/admin/clientes', icon: 'people-circle-outline' },
@@ -103,7 +103,7 @@ export class AdminLayoutComponent {
   ];
 
   /** Las que se ven siempre en la barra de abajo del celular (las demás, en "Más") */
-  readonly navPrincipales = this.menuItems.filter((m) => ['/admin', '/admin/pedidos', '/admin/cuadres', '/admin/reportes'].includes(m.path));
+  readonly navPrincipales = this.menuItems.filter((m) => ['/admin', '/admin/pedidos', '/admin/despachar', '/admin/cuadres'].includes(m.path));
 
   constructor(
     public theme: ThemeService,
@@ -111,6 +111,7 @@ export class AdminLayoutComponent {
     private router: Router
   ) {
     addIcons({
+      qrCodeOutline,
       helpBuoyOutline,
       pricetagOutline,
       hourglassOutline,

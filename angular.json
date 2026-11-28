@@ -19,6 +19,7 @@
           "builder": "@angular/build:application",
           "options": {
             "allowedCommonJsDependencies": [
+              "jsqr",
               "core-js",
               "html2canvas",
               "raf",

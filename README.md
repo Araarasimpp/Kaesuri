@@ -39,6 +39,16 @@ efectivo va a cajas distintas.
 - Pedidos de Jasta en esta app: función `kaesuri-puente` y funciones `kaesuri_*` del proyecto de Jasta
   (están en el repositorio de Jasta). Aquí los usa `JastaService`.
 - Cada lado avisa al instante al otro cuando cambia un pedido o un cuadre del domiciliario.
+- **Despachar con QR** (admin y despachador, en la barra de abajo): se elige el domiciliario y se
+  escanean los rótulos de los dos negocios (`KAESURI-…` y `JASTA-…`) en el orden de entrega; la ruta
+  se puede ordenar arrastrando y un pedido escaneado por error se quita. Los de Variedades JYB usan
+  `despachar_qr`, `quitar_de_ruta` y `ordenar_ruta` (`supabase/sql/despachar_qr.sql`); los de Jasta
+  van por `kaesuri-puente` (acciones `asignar`, `quitar`, `ordenar`, `ruta_de`), que primero pide aquí
+  `despacho_domiciliario` para comprobar el permiso. La copia de `kaesuri-puente` y sus funciones
+  `kaesuri_*` de Jasta están en `supabase/jasta/`. Lo mismo desde Jasta: `supabase/sql/despachar_desde_jasta.sql`.
+- **Mis entregas**: siguiente parada con Waze y toda la ruta en Maps (solo la vía y la placa, sin
+  conjunto ni torre), y modo sin señal: lo entregado sin internet se guarda en el celular y se envía
+  solo al volver la señal.
 
 ## Probar en tu computador
 

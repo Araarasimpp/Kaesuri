@@ -34,6 +34,10 @@ export const DESPACHADOR_ROUTES: Routes = [
           ),
       },
       {
+        path: 'despachar',
+        loadComponent: () => import('../paginas/despachar/despachar.page').then((m) => m.DespacharPage),
+      },
+      {
         path: 'cuadres',
         loadComponent: () =>
           import('../admin/cuadres/cuadres.page').then((m) => m.AdminCuadresPage),

@@ -117,6 +117,32 @@
   background: transparent;
 }
 
+.foto-local {
+  display: block;
+  margin: 16px 0 4px;
+  padding: 14px;
+  border: 1px dashed var(--k-border);
+  border-radius: 12px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--k-role-ink);
+  cursor: pointer;
+}
+
+.foto-local input {
+  display: none;
+}
+
+.sin-senal {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--k-amber-soft);
+  color: var(--k-amber);
+  font-size: 13px;
+}
+
 .error-msg {
   color: var(--k-coral);
   font-size: 13px;

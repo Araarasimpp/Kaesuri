@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, Output, inject, signal } from '@angular
 import { FormsModule } from '@angular/forms';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { mensajeError } from '../formato';
+import { SinSenalService, esErrorDeRed } from '../sin-senal.service';
 
 export const MOTIVOS_NOVEDAD = [
   { id: 'no_contesta', label: 'No contesta' },
@@ -94,16 +95,32 @@ export class NovedadComponent {
   error = signal('');
   guardando = signal(false);
 
+  private sinSenal = inject(SinSenalService);
+
+  /** Sin señal queda guardado en el celular y se envía solo cuando vuelva (como en Jasta) */
+  private async guardarSinSenal(motivo: string): Promise<void> {
+    await this.sinSenal.guardar({
+      tipo: 'novedad',
+      pedidoId: this.pedido.id,
+      numero: this.pedido.numero,
+      cliente: this.pedido.cliente_nombre,
+      datos: { motivo, detalle: this.detalle.trim(), accion: this.accion() },
+    });
+    this.reportado.emit(this.accion());
+  }
+
   async guardar(): Promise<void> {
     const m = this.motivo();
     if (!m) return this.error.set('Elige qué pasó.');
     if (m === 'otro' && !this.detalle.trim()) return this.error.set('Cuenta qué pasó.');
     this.guardando.set(true);
     try {
+      if (!navigator.onLine) return await this.guardarSinSenal(m);
       const { error } = await this.sb.client.rpc('reportar_novedad', { p_pedido: this.pedido.id, p_motivo: m, p_detalle: this.detalle.trim(), p_accion: this.accion() });
       if (error) throw error;
       this.reportado.emit(this.accion());
     } catch (e) {
+      if (esErrorDeRed(e)) return await this.guardarSinSenal(m);
       this.error.set(mensajeError(e));
     } finally {
       this.guardando.set(false);

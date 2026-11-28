@@ -1,5 +1,46 @@
 [
   {
+    "id": "2026-11-28-despachar-qr",
+    "fecha": "2026-11-28",
+    "hora": "12:00",
+    "titulo": "Despachar con QR desde la app",
+    "cuerpo": "Elige el domiciliario, abre la cámara y escanea los rótulos de Variedades JYB y de Jasta. Se le asignan en el orden en que los escaneas, y así le llega la ruta.",
+    "roles": [
+      "admin",
+      "despachador"
+    ],
+    "secciones": [
+      {
+        "titulo": "Cómo se usa",
+        "pasos": [
+          "Toca Despachar en la barra de abajo y elige el domiciliario.",
+          "Toca Abrir cámara y apunta al QR de cada rótulo. Si alguno no lee, escribe el número abajo (JYB o Jasta).",
+          "Para cambiar el orden de entrega, arrastra el pedido desde las rayas. Para quitar uno escaneado por error, toca la X (o Deshacer en el aviso)."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "2026-11-28-mis-entregas-waze",
+    "fecha": "2026-11-28",
+    "hora": "11:55",
+    "titulo": "Waze, toda la ruta en Maps y entregas sin señal",
+    "cuerpo": "Arriba ves la siguiente parada con el botón Ir con Waze y toda tu ruta en Google Maps. Si te quedas sin señal, igual puedes entregar: se guarda en el celular y se envía sola cuando vuelva.",
+    "roles": [
+      "domiciliario"
+    ],
+    "secciones": [
+      {
+        "titulo": "Qué hay nuevo",
+        "puntos": [
+          "Botones más compactos en cada pedido: Llamar, WhatsApp, Waze, Mapa y QR.",
+          "Waze y Maps buscan solo la calle y el número (sin conjunto, torre ni apto), así llegan al sitio correcto.",
+          "Sin señal, la foto del comprobante se toma con la cámara y se sube después."
+        ]
+      }
+    ]
+  },
+  {
     "id": "2026-11-11-chat-whatsapp",
     "fecha": "2026-11-11",
     "hora": "09:00",
