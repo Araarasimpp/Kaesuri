@@ -9,6 +9,7 @@ import { SupabaseService, rolesDe } from '../../core/services/supabase.service';
 import { NotificacionesService } from '../../core/services/notificaciones.service';
 import { ToastService } from '../toast/toast.service';
 import { mensajeError } from '../formato';
+import { aBase64, pedirIa } from '../ia';
 import { formatoFechaCO, formatoHoraCO } from '../fecha-colombia';
 import { prepararFoto } from '../fotos';
 import { VisorService } from '../visor/visor.service';
@@ -22,11 +23,13 @@ interface Mensaje {
   created_at: string;
   responde_a?: number | null;
   tipo?: 'texto' | 'foto' | 'audio' | null;
+  /** Lo que dijo la nota de voz (lo escribe la IA y queda guardado para todos) */
+  transcripcion?: string | null;
   adjunto?: string | null;
   duracion?: number | null;
 }
 
-const CAMPOS = 'id, pedido_id, autor_id, autor_nombre, texto, created_at, responde_a, tipo, adjunto, duracion';
+const CAMPOS = 'id, pedido_id, autor_id, autor_nombre, texto, created_at, responde_a, tipo, adjunto, duracion, transcripcion';
 const PREFIJO_CHAT = 'sb://chat/';
 
 /** Formato en que este celular puede grabar la nota de voz (el primero sirve en todos para oírla) */
@@ -145,6 +148,9 @@ const RAPIDOS_TIENDA = [
         background: repeating-linear-gradient(90deg, var(--c) 0 2px, transparent 2px 5px); -webkit-mask: linear-gradient(#000 0 0) center / 100% 60% no-repeat; mask: linear-gradient(#000 0 0) center / 100% 60% no-repeat; }
       .audio .onda i { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px); }
       .audio .dur { font-size: 11.5px; font-variant-numeric: tabular-nums; opacity: .85; min-width: 30px; text-align: right; }
+      .transc { display: block; margin-top: 4px; font-size: 13px; font-style: italic; opacity: .9; white-space: pre-wrap; }
+      .ver-texto { all: unset; display: block; margin-top: 3px; font-size: 12px; font-weight: 650; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; opacity: .85; }
+      .ver-texto:disabled { cursor: progress; text-decoration: none; }
 
       /* La otra persona está escribiendo (tres puntos) */
       .puntos { display: flex; gap: 4px; align-items: center; padding: 12px 13px; }
@@ -224,6 +230,12 @@ const RAPIDOS_TIENDA = [
                 <span class="onda" (click)="saltar($event, m)"><i [style.width.%]="actual() === m.id ? avance() * 100 : 0"></i></span>
                 <span class="dur">{{ actual() === m.id && avance() > 0 ? minSeg(avance() * (m.duracion || 0)) : minSeg(m.duracion || 0) }}</span>
               </div>
+              @if (m.transcripcion) {
+                <span class="transc">{{ m.transcripcion }}</span>
+              } @else {
+                <button type="button" class="ver-texto" [disabled]="transcribiendo().has(m.id)" (click)="transcribir(m); $event.stopPropagation()">
+                  {{ transcribiendo().has(m.id) ? 'Escribiendo lo que dijo…' : 'Ver texto' }}</button>
+              }
             }
             @if (m.texto) { <span>{{ m.texto }}</span> }
             <span class="meta">
@@ -591,6 +603,26 @@ export class ChatPedidoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   url(m: Mensaje): string | null {
     return (m.adjunto && this.urls().get(m.adjunto)) || null;
+  }
+
+  /** La IA escribe lo que dice la nota de voz (queda guardado para todos), como en Jasta */
+  transcribiendo = signal(new Set<number>());
+  async transcribir(m: Mensaje): Promise<void> {
+    const u = this.url(m);
+    if (!u) return this.toast.error('La nota de voz todavía está cargando. Intenta otra vez.');
+    this.transcribiendo.update((s) => new Set(s).add(m.id));
+    try {
+      const audio = await (await fetch(u)).blob();
+      const r = await pedirIa<{ texto: string }>(this.sb.client, { accion: 'transcribir', audio: await aBase64(audio), mime: audio.type || 'audio/mp4' }, 45000);
+      const texto = (r.texto || '').trim();
+      if (!texto) throw new Error('No se entendió la nota de voz');
+      this.mensajes.update((l) => l.map((x) => (x.id === m.id ? { ...x, transcripcion: texto } : x)));
+      void this.sb.client.rpc('guardar_transcripcion', { p_mensaje: m.id, p_texto: texto }).then();
+    } catch (e) {
+      this.toast.error(mensajeError(e));
+    } finally {
+      this.transcribiendo.update((s) => { const n = new Set(s); n.delete(m.id); return n; });
+    }
   }
 
   private async subir(blob: Blob, tipo: string, ext: string): Promise<string> {

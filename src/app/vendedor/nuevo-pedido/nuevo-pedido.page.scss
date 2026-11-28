@@ -506,3 +506,132 @@
 
 .envio-nacional { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0 10px; font-size: 14px; cursor: pointer; }
 .envio-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 12px; padding: 10px 12px 0; margin-bottom: 10px; border-radius: 10px; background: var(--k-surface-2, rgba(0, 0, 0, .04)); }
+
+/* Pegar pedido de WhatsApp (como en Jasta) */
+.pegar {
+  margin: 0 0 14px;
+  padding: 12px;
+  border: 1px dashed var(--k-border);
+  border-radius: 14px;
+  background: var(--k-card-bg);
+}
+
+.pegar.abierto {
+  border-style: solid;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pegar-btn {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.pegar-ico {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #25d366;
+  color: #fff;
+}
+
+.pegar-btn strong {
+  display: block;
+  font-size: 15px;
+}
+
+.pegar-btn small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--k-text-soft);
+}
+
+.pegar-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--k-text-soft);
+}
+
+.pegar textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.pegar-acc {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pegar-b {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--k-border);
+  border-radius: 10px;
+  background: var(--k-bg-alt);
+  color: var(--k-text);
+  font-family: var(--k-font);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pegar-b-pri {
+  margin-left: auto;
+  border-color: var(--k-role);
+  background: var(--k-role);
+  color: var(--k-on-role);
+}
+
+.pegar-b:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.pegar-res p {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  color: var(--k-teal);
+}
+
+.pegar-res p.rev {
+  color: var(--k-amber);
+}
+
+/* Ordenar dirección con IA */
+.ordenar-dir {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--k-role-ink);
+  font-family: var(--k-font);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ordenar-dir.estado {
+  flex-wrap: wrap;
+  color: var(--k-text-soft);
+  cursor: default;
+}
+
+.ordenar-dir.estado button.ordenar-dir {
+  margin-top: 0;
+}

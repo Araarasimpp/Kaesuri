@@ -46,6 +46,12 @@ efectivo va a cajas distintas.
   van por `kaesuri-puente` (acciones `asignar`, `quitar`, `ordenar`, `ruta_de`), que primero pide aquí
   `despacho_domiciliario` para comprobar el permiso. La copia de `kaesuri-puente` y sus funciones
   `kaesuri_*` de Jasta están en `supabase/jasta/`. Lo mismo desde Jasta: `supabase/sql/despachar_desde_jasta.sql`.
+- **IA con Gemini** (como en Jasta, con la misma llave de Jasta, que no se copia aquí): la función
+  `ia-kaesuri` del proyecto de Jasta valida la sesión y el rol de Kaesuri y llama a Gemini (copia en
+  `supabase/jasta/ia-kaesuri.ts`; la app la llama con `shared/ia.ts`). Pegar pedido de WhatsApp,
+  ordenar direcciones (también las de la tienda), revisar comprobantes de transferencia, leer facturas
+  de proveedor, notas de voz a texto, descripción de productos y Pregúntale (datos de `contexto_ia()`).
+  SQL en `supabase/sql/ia_gemini.sql`.
 - **Mis entregas**: siguiente parada con Waze y toda la ruta en Maps (solo la vía y la placa, sin
   conjunto ni torre), y modo sin señal: lo entregado sin internet se guarda en el celular y se envía
   solo al volver la señal.

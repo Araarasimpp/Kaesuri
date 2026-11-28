@@ -11,6 +11,7 @@ import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import { EnlacesProductosComponent } from './enlaces-productos.component';
 import { MiCatalogoComponent } from './mi-catalogo.component';
 import { PesosDirective } from '../../shared/pesos/pesos.directive';
+import { pedirIa } from '../../shared/ia';
 
 interface Riesgo {
   nivel: 'alto' | 'medio' | null; pedidos: number; entregados: number; rechazados: number; novedades: number; devoluciones: number;
@@ -19,7 +20,7 @@ interface Riesgo {
 interface ItemWeb { producto_id: string; nombre: string; cantidad: number; precio: number; color: string | null; talla: string | null }
 interface PedidoWeb {
   id: number; estado: 'por_confirmar' | 'confirmado' | 'cancelado'; vendedora: string | null;
-  cliente_nombre: string; cliente_telefono: string; direccion: string; barrio: string; observaciones: string | null;
+  cliente_nombre: string; cliente_telefono: string; direccion: string; direccion_original?: string | null; barrio: string; observaciones: string | null;
   valor_domicilio: number; domicilio_por_confirmar: boolean; items: ItemWeb[]; subtotal: number; pedido_id: string | null; numero: number | null;
   motivo: string | null; atendido_por: string | null; atendido_at: string | null; created_at: string; riesgo: Riesgo | null;
   cupon?: string | null; descuento?: number;
@@ -46,6 +47,7 @@ export function enlaceTienda(u: { id: string; nombre: string | null } | null): s
   styleUrls: ['../../shared/jasta-tablero.scss'],
   styles: [
     `
+      .dir-original { margin: -2px 0 0; font-size: 12.5px; color: var(--text-muted); }
       .page { max-width: 860px; }
       .enlace { display: flex; flex-direction: column; gap: 10px; }
       .enlace code { display: block; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 13.5px; word-break: break-all; }
@@ -128,6 +130,9 @@ export function enlaceTienda(u: { id: string; nombre: string | null } | null): s
               </div>
             }
             <p class="dir"><a [href]="'tel:' + w.cliente_telefono">{{ w.cliente_telefono }}</a> · {{ w.direccion }} · <strong>{{ w.barrio }}</strong></p>
+            @if (w.direccion_original && w.direccion_original !== w.direccion) {
+              <p class="dir-original">✦ La IA ordenó la dirección. El cliente escribió: {{ w.direccion_original }}</p>
+            }
             @if (w.observaciones) { <p class="obs">"{{ w.observaciones }}"</p> }
             @if (w.cupon) {
               <p class="obs">🎟️ Usó el cupón <strong>{{ w.cupon }}</strong>: se le descontaron {{ pesos(w.descuento ?? 0) }} (ya están restados en los precios).</p>
@@ -226,6 +231,38 @@ export class PedidosWebPage implements OnInit {
     this.cargando.set(false);
     if (error) return this.toast.error(mensajeError(error));
     this.lista.set((data ?? []) as PedidoWeb[]);
+    void this.ordenarDirecciones();
+  }
+
+  /**
+   * Las direcciones de los pedidos por confirmar se ordenan con IA (como en Jasta): queda solo la vía
+   * y la placa para que Waze y Maps la encuentren; lo demás pasa a observaciones. Una vez por pedido.
+   */
+  private ordenando = false;
+  private async ordenarDirecciones(): Promise<void> {
+    if (this.ordenando) return;
+    const faltan = this.lista().filter((w) => w.estado === 'por_confirmar' && !w.direccion_original && (w.direccion ?? '').trim().length > 4);
+    if (!faltan.length) return;
+    this.ordenando = true;
+    let cambio = false;
+    try {
+      for (const w of faltan) {
+        try {
+          const r = await pedirIa<{ texto: string; extra?: string | null }>(this.sb.client, { accion: 'direccion', texto: w.direccion, barrio: w.barrio || null }, 15000);
+          if (!r.texto?.trim()) continue;
+          const { error } = await this.sb.client.rpc('ordenar_direccion_web', { p_id: w.id, p_direccion: r.texto, p_extra: r.extra ?? null });
+          if (!error) cambio = true;
+        } catch {
+          /* si la IA no responde, la dirección queda como la escribió el cliente */
+        }
+      }
+    } finally {
+      this.ordenando = false;
+    }
+    if (cambio) {
+      const { data } = await this.sb.client.rpc('pedidos_web_lista');
+      if (data) this.lista.set(data as PedidoWeb[]);
+    }
   }
 
   async compartir(): Promise<void> {

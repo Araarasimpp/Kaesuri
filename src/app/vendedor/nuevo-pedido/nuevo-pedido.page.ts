@@ -4,7 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { MetodoPago, Producto, ProductoColor } from '../../shared/models/models';
-import { urlMini } from '../../shared/formato';
+import { mensajeError, urlMini } from '../../shared/formato';
+import { pedirIa } from '../../shared/ia';
+import { PedidoLeido, leerPedido } from '../../shared/pegar-pedido';
 
 import { avisar, confirmar } from '../../shared/dialogo';
 import { PAISES, bandera, errorTelefono, limpiarNombre, separarTelefono, unirTelefono } from '../../shared/paises';
@@ -205,6 +207,165 @@ export class NuevoPedidoPage implements OnInit {
     // pequeño retraso para que el (mousedown) de la opción alcance a
     // dispararse antes de que el blur del input cierre la lista
     setTimeout(() => (this.mostrarSugerenciasBarrio = false), 150);
+  }
+
+  // ---------- Ordenar la dirección con IA (como en Jasta) ----------
+  ordenandoDir = false;
+  /** Cómo estaba la dirección antes de que la IA la ordenara (para devolverla) */
+  dirOriginal = '';
+  dirOrdenada = '';
+  /** Observaciones antes de pasarles el conjunto, la torre o el apto */
+  obsAntes: string | null = null;
+  /** Se escribió o cambió la dirección (al editar un pedido no se toca si no la cambian) */
+  dirTocada = false;
+  private ordenandoAhora: Promise<void> | null = null;
+
+  cambioDireccion(v: string): void {
+    this.direccion = v;
+    this.dirTocada = true;
+  }
+
+  /** El botón: ordena y avisa si algo falla */
+  async ordenarDireccion(): Promise<void> {
+    await this.ordenar(true);
+  }
+
+  /** Al salir del campo la dirección se ordena sola (si la IA no responde, queda como se escribió) */
+  ordenarSola(): void {
+    if (!this.dirTocada || this.envioNacional || this.direccion.trim().length <= 4 || this.direccion === this.dirOrdenada) return;
+    void this.ordenar(false);
+  }
+
+  dejarDireccion(): void {
+    if (this.obsAntes !== null) this.observaciones = this.obsAntes;
+    this.obsAntes = null;
+    this.direccion = this.dirOriginal;
+    this.dirOriginal = '';
+    this.dirOrdenada = '';
+    this.dirTocada = false;
+  }
+
+  private ordenar(avisarError: boolean): Promise<void> {
+    if (this.ordenandoAhora) return this.ordenandoAhora;
+    const antes = this.direccion;
+    this.ordenandoDir = true;
+    this.cdr.detectChanges();
+    this.ordenandoAhora = (async () => {
+      try {
+        // En la dirección queda solo la vía y la placa (así Waze y Maps la encuentran);
+        // el conjunto, la torre o el apto pasan a las observaciones y el barrio se quita
+        const r = await pedirIa<{ texto: string; extra?: string | null }>(this.supabase.client, { accion: 'direccion', texto: antes, barrio: this.barrio || null }, 15000);
+        const nueva = r.texto?.trim();
+        // Solo si nadie la cambió mientras tanto
+        if (nueva && this.direccion === antes) {
+          this.dirTocada = false;
+          const extra = r.extra?.trim();
+          if (nueva !== antes.trim() || extra) {
+            this.dirOriginal = antes;
+            this.dirOrdenada = nueva;
+            this.direccion = nueva;
+            if (extra && !this.observaciones.toLowerCase().includes(extra.toLowerCase())) {
+              this.obsAntes = this.observaciones;
+              this.observaciones = [extra, this.observaciones.trim()].filter(Boolean).join(' · ');
+            } else {
+              this.obsAntes = null;
+            }
+          }
+        }
+      } catch (e) {
+        if (avisarError) void avisar(mensajeError(e));
+      } finally {
+        this.ordenandoDir = false;
+        this.ordenandoAhora = null;
+        this.cdr.detectChanges();
+      }
+    })();
+    return this.ordenandoAhora;
+  }
+
+  // ---------- Pegar pedido de WhatsApp (como en Jasta) ----------
+  pegando = false;
+  textoPegado = '';
+  resumenPegado: { llenos: string[]; revisar: string[]; ia?: boolean } | null = null;
+  leyendoIa = false;
+
+  async pegarDelPortapapeles(): Promise<void> {
+    try {
+      const t = await navigator.clipboard.readText();
+      if (t) this.textoPegado = t;
+    } catch {
+      void avisar('Pega el mensaje en el cuadro (mantén presionado y Pegar).');
+    }
+    this.cdr.detectChanges();
+  }
+
+  /** La IA (Gemini) lee el mensaje; si no responde, se lee por palabras */
+  private async leerConIa(): Promise<PedidoLeido<Producto, { id: string; nombre: string; valor: number }> | null> {
+    try {
+      const d = await pedirIa<{
+        telefono?: string | null; nombre?: string | null; direccion?: string | null; barrio?: string | null; observaciones?: string | null;
+        items?: { producto_id: string; cantidad: number; color?: string | null; talla?: string | null }[]; no_entendido?: string[];
+      }>(this.supabase.client, {
+        accion: 'leer_pedido',
+        texto: this.textoPegado,
+        productos: this.productos.map((p) => ({ id: p.id, nombre: p.nombre })),
+        barrios: this.zonas.map((z) => z.nombre),
+      }, 15000);
+      if (!d || typeof d !== 'object') return null;
+      const porId = new Map(this.productos.map((p) => [p.id, p]));
+      const nb = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      const barrio = d.barrio ? this.zonas.find((z) => nb(z.nombre) === nb(d.barrio!)) ?? null : null;
+      const tel = (d.telefono ?? '').replace(/\D/g, '').replace(/^57(?=3\d{9}$)/, '');
+      return {
+        telefono: /^3\d{9}$/.test(tel) ? tel : null,
+        nombre: d.nombre?.trim() || null,
+        direccion: d.direccion?.trim() || null,
+        barrio,
+        barrioTexto: barrio ? null : d.barrio?.trim() || null,
+        observaciones: d.observaciones?.trim() || null,
+        items: (d.items ?? []).filter((i) => porId.has(String(i.producto_id))).map((i) => ({
+          producto: porId.get(String(i.producto_id))!, cantidad: Math.max(1, Math.min(99, Math.round(Number(i.cantidad) || 1))), texto: '',
+        })),
+        sinEntender: (d.no_entendido ?? []).filter((x) => typeof x === 'string' && x.trim()),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Lee el mensaje y llena lo que entienda; lo demás queda para revisar */
+  async leerPegado(): Promise<void> {
+    this.leyendoIa = true;
+    this.cdr.detectChanges();
+    const ia = await this.leerConIa();
+    this.leyendoIa = false;
+    const r = ia ?? leerPedido(this.textoPegado, this.productos, this.zonas);
+    const llenos: string[] = [];
+    const revisar: string[] = [];
+    if (r.telefono) { this.prefijo = '57'; this.cambioTelefono(r.telefono); llenos.push('celular'); }
+    if (r.nombre) { this.cambioNombre(r.nombre); llenos.push('nombre'); }
+    if (r.direccion) { this.direccion = r.direccion; llenos.push('dirección'); this.dirTocada = true; setTimeout(() => this.ordenarSola()); }
+    if (r.barrio) { this.seleccionarZona(r.barrio); llenos.push('barrio'); }
+    else if (r.barrioTexto) { this.barrio = r.barrioTexto; revisar.push(`el barrio "${r.barrioTexto}" no está en la lista`); }
+    if (r.observaciones) { this.observaciones = [this.observaciones.trim(), r.observaciones].filter(Boolean).join('. '); llenos.push('observaciones'); }
+    let agregados = 0;
+    for (const it of r.items) {
+      for (let k = 0; k < it.cantidad; k++) {
+        const antes = this.cantidadEnCarrito(it.producto.id);
+        this.agregarProducto(it.producto);
+        if (this.cantidadEnCarrito(it.producto.id) > antes) agregados++;
+      }
+      if (this.cantidadEnCarrito(it.producto.id) < it.cantidad) revisar.push(`no hay suficiente de ${it.producto.nombre}`);
+    }
+    if (r.items.length) llenos.push(r.items.length === 1 ? '1 producto' : r.items.length + ' productos');
+    if (r.items.some((it) => this.tieneVariantes(it.producto))) revisar.push('escoge el color o la talla');
+    if (r.sinEntender.length) revisar.push('no entendí "' + r.sinEntender.slice(0, 3).join('", "') + '"');
+    if (!r.telefono) revisar.push('falta el celular');
+    if (!r.items.length || !agregados) revisar.push('agrega los productos');
+    this.resumenPegado = { llenos, revisar, ia: !!ia };
+    this.cdr.detectChanges();
+    // Con el celular se revisa el historial del cliente
+    if (r.telefono) await this.buscarRiesgo();
   }
 
   volver(): void {

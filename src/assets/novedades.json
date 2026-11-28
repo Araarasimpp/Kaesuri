@@ -1,5 +1,59 @@
 [
   {
+    "id": "2026-11-28-ia-pedidos",
+    "fecha": "2026-11-28",
+    "hora": "13:30",
+    "titulo": "Pega el pedido de WhatsApp y la IA lo llena",
+    "cuerpo": "En Nuevo pedido toca \"Pegar pedido de WhatsApp\", pega el mensaje del cliente y la app llena el celular, el nombre, la dirección, el barrio, las observaciones y los productos. La dirección se ordena sola: queda la calle y el número, y el conjunto, la torre o el apto pasan a observaciones.",
+    "roles": [
+      "admin",
+      "despachador",
+      "vendedor"
+    ],
+    "secciones": [
+      {
+        "titulo": "Cómo se usa",
+        "pasos": [
+          "Copia el mensaje del cliente en WhatsApp.",
+          "En Nuevo pedido toca Pegar pedido de WhatsApp, pégalo y toca Llenar el pedido.",
+          "Revisa lo que la app te marca (por ejemplo el color o la talla) y crea el pedido."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "2026-11-28-ia-admin",
+    "fecha": "2026-11-28",
+    "hora": "13:25",
+    "titulo": "Inteligencia artificial: Pregúntale, comprobantes y facturas",
+    "cuerpo": "En el Inicio puedes preguntar en palabras (\"¿quién vendió más esta semana?\") y la IA responde con los datos del negocio. En Transferencias la IA lee cada comprobante y avisa si el valor no cuadra o si ya se usó en otro pedido. En Inventario, Registrar compra lee la foto de la factura del proveedor y llena los productos y costos.",
+    "roles": [
+      "admin"
+    ],
+    "secciones": [
+      {
+        "titulo": "También",
+        "puntos": [
+          "Productos: botón Escribir con IA para la descripción.",
+          "Chat del pedido: toca Ver texto debajo de una nota de voz y la IA escribe lo que dijo.",
+          "Pedidos de la tienda: la dirección se ordena sola con IA y se ve lo que escribió el cliente."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "2026-11-28-ia-notas-voz",
+    "fecha": "2026-11-28",
+    "hora": "13:20",
+    "titulo": "Notas de voz en texto",
+    "cuerpo": "En el chat del pedido, toca Ver texto debajo de una nota de voz y la IA escribe lo que dijo. Queda guardado para todos.",
+    "roles": [
+      "domiciliario",
+      "vendedor",
+      "despachador"
+    ]
+  },
+  {
     "id": "2026-11-28-mes-contra-mes",
     "fecha": "2026-11-28",
     "hora": "12:30",

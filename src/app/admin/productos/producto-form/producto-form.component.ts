@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { SupabaseService } from '../../../core/services/supabase.service';
 import { Producto } from '../../../shared/models/models';
 import { subirFoto } from '../../../shared/fotos';
+import { pedirIa } from '../../../shared/ia';
+import { mensajeError } from '../../../shared/formato';
 import { ColoresProductoComponent } from '../../../shared/colores-producto/colores-producto.component';
 import { TallasProductoComponent } from '../../../shared/tallas-producto/tallas-producto.component';
 import { FotosProductoComponent } from '../../../shared/fotos-producto/fotos-producto.component';
@@ -36,6 +38,27 @@ export class ProductoFormComponent implements OnChanges {
 
   guardando = false;
   errorMsg = '';
+  /** Descripción escrita por la IA (Gemini) con el nombre, la categoría y los colores; se puede editar */
+  escribiendoIa = false;
+
+  async escribirDescripcion(): Promise<void> {
+    if (!this.form.nombre?.trim() || this.escribiendoIa) return;
+    this.escribiendoIa = true;
+    this.errorMsg = '';
+    try {
+      const r = await pedirIa<{ texto: string }>(this.supabase.client, {
+        accion: 'descripcion',
+        nombre: this.form.nombre.trim(),
+        categoria: this.form.categoria || null,
+        colores: (this.producto?.colores ?? []).map((c) => c.nombre),
+      });
+      this.zone.run(() => (this.form.descripcion = r.texto || this.form.descripcion));
+    } catch (e) {
+      this.zone.run(() => (this.errorMsg = mensajeError(e)));
+    } finally {
+      this.zone.run(() => (this.escribiendoIa = false));
+    }
+  }
   /** Atajo para marcar colores y tallas agotados (como en Jasta) */
   verAgotados = false;
 

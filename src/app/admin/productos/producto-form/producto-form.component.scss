@@ -188,3 +188,27 @@
 .nota-agotados { margin: 0 0 8px; font-size: 13px; color: var(--k-text-muted); }
 .btn-agotados { height: 38px; padding: 0 14px; border: 1px solid var(--k-border-strong, var(--k-border)); border-radius: 8px; background: transparent;
   color: var(--k-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+/* Descripción con IA */
+.desc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ia-btn {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  color: var(--k-role-ink);
+  font-family: var(--k-font);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ia-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

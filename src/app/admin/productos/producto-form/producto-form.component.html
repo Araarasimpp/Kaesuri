@@ -51,8 +51,13 @@
         </div>
 
         <div class="field field-full">
-          <label>Descripción</label>
-          <textarea [(ngModel)]="form.descripcion" rows="2"></textarea>
+          <div class="desc-head">
+            <label>Descripción</label>
+            <button type="button" class="ia-btn" [disabled]="escribiendoIa || !form.nombre.trim()" (click)="escribirDescripcion()">
+              ✦ {{ escribiendoIa ? 'Escribiendo…' : form.descripcion?.trim() ? 'Escribir otra con IA' : 'Escribir con IA' }}
+            </button>
+          </div>
+          <textarea [(ngModel)]="form.descripcion" rows="3"></textarea>
         </div>
       </div>
 
