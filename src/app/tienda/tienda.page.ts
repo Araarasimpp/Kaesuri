@@ -1,4 +1,7 @@
-import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
+import { IonIcon } from '@ionic/angular';
+import { iconoCategoria } from '../shared/iconos';
+import { AparecerDirective, CuentaDirective, confeti, latirCorazon, movimientoReducido, sacudir, volarA } from '../shared/animar/animar';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ClienteDireccion, ClienteService, ClienteTarjeta, ConfigTarjeta } from '../core/services/cliente.service';
@@ -79,7 +82,7 @@ function parecido(a: string, b: string): number {
   standalone: true,
   // El diseño de la tienda (tarjetas, banner, carrito) está en global.scss bajo app-tienda.tv2
   host: { class: 'tv2' },
-  imports: [SkeletonComponent, FormsModule],
+  imports: [SkeletonComponent, FormsModule, AparecerDirective, CuentaDirective, IonIcon],
   styles: [
     `
       /* Ionic deja el body fijo y le pone contain: layout a la página (lo "fijo" queda pegado a ella):
@@ -109,6 +112,32 @@ function parecido(a: string, b: string): number {
       .foto img { width: 100%; height: 100%; object-fit: contain; padding: 8px; box-sizing: border-box; display: block; }
       .foto .ini { display: grid; place-items: center; width: 100%; height: 100%; background: var(--oro-wash); color: var(--oro-texto); font-size: 38px; font-weight: 650; }
       .prod.agot .foto img { opacity: .45; filter: grayscale(.6); }
+      .etq-agot { animation: sello .45s cubic-bezier(.2,1.5,.4,1) both; }
+      @keyframes sello { from { opacity: 0; transform: rotate(-14deg) scale(1.6); } }
+      .fc-desc.recien { animation: brillo-cupon 1.4s ease-out; border-radius: 8px; }
+      .fc-desc.recien .num { animation: baja-precio .6s cubic-bezier(.2,1.4,.4,1) both; display: inline-block; }
+      @keyframes brillo-cupon { 0% { background: color-mix(in srgb, var(--efectivo) 30%, transparent); } 100% { background: transparent; } }
+      @keyframes baja-precio { from { transform: translateY(-10px); opacity: 0; } }
+      .ico-cupon { vertical-align: -3px; }
+      .t-ico { vertical-align: -2px; margin-right: 5px; font-size: 1.05em; }
+      /* Fotos: brillo mientras cargan y aparecen suave */
+      .prod .foto:not(.foto-ok):has(img) { background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .55) 50%, transparent 70%) var(--surface-2);
+        background-size: 220% 100%; animation: brillo-carga 1.2s linear infinite; }
+      .prod .foto img { opacity: 0; transition: opacity .35s ease; }
+      .prod .foto img.ok { opacity: 1; }
+      @keyframes brillo-carga { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+      /* La cantidad salta al cambiar */
+      .cant-salta { display: inline-block; animation: salta-n .3s ease-out; }
+      @keyframes salta-n { 40% { transform: scale(1.35); } }
+      .sin-res { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+      .sin-res .lupa { font-size: 34px; color: var(--text-muted); animation: busca 2.2s ease-in-out infinite; }
+      @keyframes busca { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-8px, -3px) rotate(-10deg); } 75% { transform: translate(8px, 2px) rotate(10deg); } }
+      .listo-pedir { background: #16a34a !important; border-color: #16a34a !important; animation: listo-pop .35s ease-out; }
+      @keyframes listo-pop { 50% { transform: scale(1.04); } }
+      @media (prefers-reduced-motion: reduce) { .prod .foto, .cant-salta, .sin-res .lupa, .listo-pedir { animation: none !important; } .prod .foto img { opacity: 1; } }
+      .t-ico-oro { color: #f59e0b; }
+      .t-ico-fuego { color: #f97316; }
+      @media (prefers-reduced-motion: reduce) { .etq-agot, .fc-desc.recien, .fc-desc.recien .num { animation: none; } }
       .etq-agot { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 6px; background: var(--danger); color: #fff; font-size: 11.5px; font-weight: 700; }
       .info { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; flex: 1; }
       .info h2 { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
@@ -175,6 +204,13 @@ function parecido(a: string, b: string): number {
       .formas-pago button:disabled { opacity: .45; cursor: not-allowed; }
       .error { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--danger-wash); color: var(--danger); font-size: 13.5px; }
       .listo { max-width: 520px; margin: 30px auto 0; padding: 26px 20px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); text-align: center; }
+      .listo .ok svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .listo .ok circle { stroke-width: 3; stroke-dasharray: 145; stroke-dashoffset: 145; animation: dibujar .6s ease-out forwards; }
+      .listo .ok path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: dibujar .4s .45s ease-out forwards; }
+      .listo .ok { animation: ok-pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+      @keyframes dibujar { to { stroke-dashoffset: 0; } }
+      @keyframes ok-pop { from { transform: scale(.4); opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .listo .ok, .listo .ok circle, .listo .ok path { animation: none; stroke-dashoffset: 0; } }
       .listo .ok { width: 56px; height: 56px; margin: 0 auto 10px; display: grid; place-items: center; border-radius: 50%; background: var(--ok-wash); color: var(--efectivo-texto); font-size: 28px; }
       .listo h2 { margin: 0 0 8px; font-size: 21px; }
       .listo p { margin: 0 0 10px; font-size: 15px; line-height: 1.5; color: var(--text-soft); }
@@ -205,7 +241,7 @@ function parecido(a: string, b: string): number {
 
       @if (hecho(); as h) {
         <section class="listo" role="status">
-          <div class="ok" aria-hidden="true">✓</div>
+          <div class="ok" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" /><path d="M15 27l7 7 15-16" /></svg></div>
           <h2>{{ h.pagado ? '¡Pago aprobado!' : '¡Recibimos tu pedido!' }}</h2>
           @if (h.pagado) {
             <p>Tu pedido quedó pagado. {{ t()?.vendedora ? primerNombre(t()!.vendedora!.nombre) : 'La tienda' }} te contacta al {{ telefonoMostrar() }} para coordinar el envío. Lo puedes seguir en Mi cuenta → Mis compras.</p>
@@ -234,7 +270,7 @@ function parecido(a: string, b: string): number {
         @if (!q().trim() && !categoria() && !soloFavs()) {
           <section class="t-hero">
             <div class="t-hero-txt">
-              <span class="t-pill">{{ masVendidos().length ? '🔥 Lo más pedido' : 'Nuevo' }}</span>
+              <span class="t-pill">@if (masVendidos().length) { <ion-icon class="t-ico" name="flame" aria-hidden="true"></ion-icon>Lo más pedido } @else { Nuevo }</span>
               <h2>Lo que buscas, en la puerta de tu casa</h2>
               <p>Pide en minutos y paga {{ t()?.pagos_linea ? 'al recibir o en línea' : 'al recibir' }}.</p>
               <button type="button" (click)="irAProductos()">Ver productos →</button>
@@ -245,7 +281,7 @@ function parecido(a: string, b: string): number {
         @if (ultimo(); as u) {
           @if (!q().trim() && !categoria() && !soloFavs() && !lineas().length) {
             <button type="button" class="t-repetir" (click)="repetir(u)">
-              <span class="t-repetir-ico" aria-hidden="true">🔁</span>
+              <span class="t-repetir-ico" aria-hidden="true"><ion-icon name="repeat"></ion-icon></span>
               <span><strong>Repetir mi último pedido</strong><small>{{ resumenUltimo(u) }}</small></span>
               <span class="t-flecha" aria-hidden="true">›</span>
             </button>
@@ -255,20 +291,20 @@ function parecido(a: string, b: string): number {
           <input type="search" [ngModel]="q()" (ngModelChange)="q.set($event); limite.set(40)" placeholder="Buscar producto" aria-label="Buscar producto" />
           <button type="button" class="solo" [class.on]="soloDisp()" [attr.aria-pressed]="soloDisp()" (click)="soloDisp.set(!soloDisp())">Disponibles</button>
           @if (favs().size) {
-            <button type="button" class="solo" [class.on]="soloFavs()" [attr.aria-pressed]="soloFavs()" (click)="soloFavs.set(!soloFavs())">♥ Favoritos</button>
+            <button type="button" class="solo" [class.on]="soloFavs()" [attr.aria-pressed]="soloFavs()" (click)="soloFavs.set(!soloFavs())"><ion-icon class="t-ico" name="heart" aria-hidden="true"></ion-icon>Favoritos</button>
           }
           @if (categorias().length > 1) {
             <div class="cats t-cats" role="group" aria-label="Categorías">
-              <button type="button" [class.on]="!categoria()" [attr.aria-pressed]="!categoria()" (click)="elegirCategoria(null)"><span class="t-cat-ico" aria-hidden="true">🛍️</span><span class="t-cat-nom">Todo</span></button>
+              <button type="button" [class.on]="!categoria()" [attr.aria-pressed]="!categoria()" (click)="elegirCategoria(null)"><span class="t-cat-ico" aria-hidden="true"><ion-icon name="bag-handle"></ion-icon></span><span class="t-cat-nom">Todo</span></button>
               @for (c of categorias(); track c.nombre) {
-                <button type="button" [class.on]="categoria() === c.nombre" [attr.aria-pressed]="categoria() === c.nombre" (click)="elegirCategoria(c.nombre)"><span class="t-cat-ico" aria-hidden="true">{{ icono(c.nombre) }}</span><span class="t-cat-nom">{{ c.nombre }}</span></button>
+                <button type="button" [class.on]="categoria() === c.nombre" [attr.aria-pressed]="categoria() === c.nombre" (click)="elegirCategoria(c.nombre)"><span class="t-cat-ico" aria-hidden="true"><ion-icon [name]="icono(c.nombre)"></ion-icon></span><span class="t-cat-nom">{{ c.nombre }}</span></button>
               }
             </div>
           }
         </div>
         @if (!q().trim() && !categoria() && !soloFavs() && destacados().length) {
           <section class="tienda-top t-dest" aria-labelledby="t-dest">
-            <h2 id="t-dest">⭐ Recomendados por {{ primerNombre(tienda.vendedora!.nombre) }}</h2>
+            <h2 id="t-dest"><ion-icon class="t-ico t-ico-oro" name="star" aria-hidden="true"></ion-icon>Recomendados por {{ primerNombre(tienda.vendedora!.nombre) }}</h2>
             <div class="tienda-carrusel">
               @for (p of destacados(); track p.id) {
                 <button type="button" class="tienda-mini" (click)="abrir(p)">
@@ -281,7 +317,7 @@ function parecido(a: string, b: string): number {
         }
         @if (!q().trim() && !categoria() && masVendidos().length >= 3) {
           <section class="tienda-top" aria-labelledby="t-top">
-            <h2 id="t-top">🔥 Lo más vendido</h2>
+            <h2 id="t-top"><ion-icon class="t-ico t-ico-fuego" name="flame" aria-hidden="true"></ion-icon>Lo más vendido</h2>
             <div class="tienda-carrusel">
               @for (p of masVendidos(); track p.id) {
                 <button type="button" class="tienda-mini" (click)="abrir(p)">
@@ -296,12 +332,12 @@ function parecido(a: string, b: string): number {
         <div class="t-titulo" id="t-productos"><h2>{{ soloFavs() ? 'Tus favoritos' : categoria() || (q().trim() ? 'Resultados' : 'Todos los productos') }}</h2><span>{{ filtrados().length }}</span></div>
         <div class="rejilla">
           @for (p of filtrados().slice(0, limite()); track p.id) {
-            <article class="prod" [class.agot]="p.agotado">
-              <button type="button" class="foto" (click)="abrir(p)" [attr.aria-label]="'Ver ' + p.nombre">
-                @if (urlMini(p.imagen_url); as u) { <img [src]="u" alt="" loading="lazy" decoding="async" /> } @else { <span class="ini">{{ p.nombre.charAt(0) }}</span> }
+            <article class="prod" [class.agot]="p.agotado" aparecer [aparecerI]="$index">
+              <button type="button" class="foto" (click)="abrir(p, $event)" [attr.aria-label]="'Ver ' + p.nombre">
+                @if (urlMini(p.imagen_url); as u) { <img [src]="u" alt="" loading="lazy" decoding="async" (load)="fotoLista($event)" (error)="fotoLista($event)" /> } @else { <span class="ini">{{ p.nombre.charAt(0) }}</span> }
                 @if (p.agotado) { <span class="etq-agot">Agotado</span> } @else if (p.top && p.top <= 3) { <span class="t-best">Más vendido</span> } @else if (p.nuevo) { <span class="t-best t-nuevo">Nuevo</span> }
               </button>
-              <button type="button" class="t-fav" [class.on]="favs().has(p.id)" (click)="alternarFav(p)" [attr.aria-label]="(favs().has(p.id) ? 'Quitar de' : 'Agregar a') + ' favoritos'" [attr.aria-pressed]="favs().has(p.id)">{{ favs().has(p.id) ? '♥' : '♡' }}</button>
+              <button type="button" class="t-fav" [class.on]="favs().has(p.id)" (click)="alternarFav(p, $event)" [attr.aria-label]="(favs().has(p.id) ? 'Quitar de' : 'Agregar a') + ' favoritos'" [attr.aria-pressed]="favs().has(p.id)"><ion-icon [name]="favs().has(p.id) ? 'heart' : 'heart-outline'" aria-hidden="true"></ion-icon></button>
               <div class="info">
                 <h2 (click)="abrir(p)">{{ p.nombre }}</h2>
                 @if (p.resenas) { <span class="t-rating" [attr.aria-label]="p.rating + ' de 5 estrellas, ' + p.resenas + ' reseñas'"><b>★</b> {{ p.rating }} <small>({{ p.resenas }})</small></span> }
@@ -312,7 +348,7 @@ function parecido(a: string, b: string): number {
               </div>
             </article>
           } @empty {
-            <p class="vacio" style="grid-column: 1 / -1">No encontramos productos con esa búsqueda.</p>
+            <p class="vacio sin-res" style="grid-column: 1 / -1"><ion-icon class="lupa" name="search-outline" aria-hidden="true"></ion-icon>No encontramos productos con esa búsqueda.</p>
           }
         </div>
         @if (filtrados().length > limite()) {
@@ -329,7 +365,7 @@ function parecido(a: string, b: string): number {
     @if (avisoAgregado()) { <p class="t-toast" role="status">{{ avisoAgregado() }}</p> }
     @if (lineas().length && !verCarrito() && !sel() && !hecho()) {
       <button class="carrito" (click)="abrirCarrito()">
-        <span>🛍️ Ver mi pedido · {{ unidades() }} {{ unidades() === 1 ? 'producto' : 'productos' }}</span><strong>{{ pesos(subtotal()) }} →</strong>
+        <span><ion-icon class="t-ico" name="bag-handle-outline" aria-hidden="true"></ion-icon>Ver mi pedido · {{ unidades() }} {{ unidades() === 1 ? 'producto' : 'productos' }}</span><strong><span [cuenta]="subtotal()" cuentaFormato="pesos" [cuentaMs]="500"></span> →</strong>
       </button>
     }
 
@@ -341,7 +377,7 @@ function parecido(a: string, b: string): number {
           </button>
           <span class="t-barra-tit">Detalle</span>
           <span class="t-barra-der">
-            <button type="button" class="t-circ" [class.fav-on]="favs().has(p.id)" (click)="alternarFav(p)" [attr.aria-label]="(favs().has(p.id) ? 'Quitar de' : 'Agregar a') + ' favoritos'" [attr.aria-pressed]="favs().has(p.id)">{{ favs().has(p.id) ? '♥' : '♡' }}</button>
+            <button type="button" class="t-circ" [class.fav-on]="favs().has(p.id)" (click)="alternarFav(p, $event)" [attr.aria-label]="(favs().has(p.id) ? 'Quitar de' : 'Agregar a') + ' favoritos'" [attr.aria-pressed]="favs().has(p.id)"><ion-icon [name]="favs().has(p.id) ? 'heart' : 'heart-outline'" aria-hidden="true"></ion-icon></button>
             <button type="button" class="t-circ" (click)="compartirProducto(p)" aria-label="Compartir">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
             </button>
@@ -459,14 +495,14 @@ function parecido(a: string, b: string): number {
                 @if (urlMini(l.imagen_url); as u) { <img [src]="u" alt="" /> } @else { <span class="mini"></span> }
                 <span><span class="nom">{{ l.nombre }}</span>
                   @if (l.color || l.talla) { <small>{{ variante(l) }}</small> }
-                  <small>{{ pesos(l.precio) }} c/u</small></span>
+                  <small>{{ pesos(l.precio) }} c/u · <b [cuenta]="l.precio * l.cantidad" cuentaFormato="pesos" [cuentaMs]="450"></b></small></span>
                 <span class="der">
                   <span class="paso">
                     <button type="button" (click)="cambiar($index, -1)" aria-label="Menos">−</button>
-                    <span>{{ l.cantidad }}</span>
+                    @for (n of [l.cantidad]; track n) { <span class="cant-salta">{{ n }}</span> }
                     <button type="button" (click)="cambiar($index, 1)" [disabled]="l.cantidad >= l.max" aria-label="Más">+</button>
                   </span>
-                  <button class="quitar" (click)="quitar($index)" [attr.aria-label]="'Quitar ' + l.nombre">🗑 Quitar</button>
+                  <button class="quitar" (click)="quitar($index)" [attr.aria-label]="'Quitar ' + l.nombre"><ion-icon class="t-ico" name="trash-outline" aria-hidden="true"></ion-icon>Quitar</button>
                 </span>
               </li>
             } @empty {
@@ -490,7 +526,7 @@ function parecido(a: string, b: string): number {
               <li>
                 <span class="fc-foto">@if (urlMini(l.imagen_url); as u) { <img [src]="u" alt="" /> }@if (l.cantidad > 1) { <b>{{ l.cantidad }}</b> }</span>
                 <span class="fc-prod-txt"><span>{{ l.nombre }}</span>@if (l.color || l.talla) { <small>{{ variante(l) }}</small> }</span>
-                <span class="fc-prod-v num">{{ pesos(l.precio * l.cantidad) }}</span>
+                <span class="fc-prod-v num" [cuenta]="l.precio * l.cantidad" cuentaFormato="pesos" [cuentaMs]="450"></span>
               </li>
             }
           </ul>
@@ -677,12 +713,12 @@ function parecido(a: string, b: string): number {
             <h3 id="fc-res">Resumen de compra</h3>
             <div class="fc-r"><span>{{ unidades() === 1 ? 'Producto' : 'Productos (' + unidades() + ')' }}</span><span class="num">{{ pesos(subtotal()) }}</span></div>
             <div class="fc-r"><span>Envío</span><span class="num">{{ domicilio() !== null ? (domicilio() ? pesos(domicilio()!) : 'Gratis') : '—' }}</span></div>
-            @if (descuento()) { <div class="fc-r fc-desc"><span>Cupón {{ cupon()!.codigo }}</span><span class="num">− {{ pesos(descuento()) }}</span></div> }
+            @if (descuento()) { <div class="fc-r fc-desc" [class.recien]="cuponRecien()"><span>Cupón {{ cupon()!.codigo }}</span><span class="num">− {{ pesos(descuento()) }}</span></div> }
             @if (enLinea()) { <div class="fc-r"><span>Costo del pago en línea</span><span class="num">{{ domicilio() !== null ? pesos(recargo()) : '—' }}</span></div> }
           <div class="tienda-cupon fc-cupon">
             @if (cupon(); as c) {
               <div class="cupon-ok">
-                <span>🎟️ Cupón <strong>{{ c.codigo }}</strong>{{ c.descripcion ? ' · ' + c.descripcion : '' }}
+                <span><svg class="ico-cupon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5V9a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5V13a2 2 0 0 0 0-4V6.5Zm6 1.5v1.5h1.5V8H9Zm0 3v1.5h1.5V11H9Zm0 3v1.5h1.5V14H9Z"/></svg> Cupón <strong>{{ c.codigo }}</strong>{{ c.descripcion ? ' · ' + c.descripcion : '' }}
                   @if (descuento()) { <small>Te ahorras {{ pesos(descuento()) }}</small> } @else { <small class="falta">Es para compras desde {{ pesos(c.minimo) }}</small> }</span>
                 <button type="button" class="link" (click)="quitarCupon()">Quitar</button>
               </div>
@@ -697,7 +733,7 @@ function parecido(a: string, b: string): number {
             }
           </div>
 
-            <div class="fc-r fc-total"><span>Total</span><span class="num">{{ pesos(total()) }}</span></div>
+            <div class="fc-r fc-total"><span>Total</span><span class="num" [cuenta]="total()" cuentaFormato="pesos" [cuentaMs]="600"></span></div>
             <p class="nota">{{ enLinea() ? 'Cuando se apruebe el pago, ' : 'Pagas al recibir. Antes de enviarlo, ' }}{{ t()?.vendedora ? primerNombre(t()!.vendedora!.nombre) : 'la tienda' }} te contacta para {{ enLinea() ? 'coordinar el envío' : 'confirmar tu pedido' }}.</p>
           </section>
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -707,7 +743,7 @@ function parecido(a: string, b: string): number {
             <span class="num">{{ pesos(total()) }}</span>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
           </button>
-          <button class="b b-pri" (click)="enviar()" [disabled]="enviando() || !lineas().length">{{ enviando() ? (formaPago() === 'tarjeta' ? 'Procesando el pago…' : enLinea() ? 'Abriendo el pago…' : 'Enviando…') : formaPago() === 'tarjeta' ? 'Pagar ' + pesos(total()) : enLinea() ? 'Pagar y finalizar' : 'Confirmar pedido' }}</button>
+          <button class="b b-pri" [class.listo-pedir]="pedidoListo()" (click)="enviar()" [disabled]="enviando() || !lineas().length">{{ pedidoListo() ? '¡Listo!' : enviando() ? (formaPago() === 'tarjeta' ? 'Procesando el pago…' : enLinea() ? 'Abriendo el pago…' : 'Enviando…') : formaPago() === 'tarjeta' ? 'Pagar ' + pesos(total()) : enLinea() ? 'Pagar y finalizar' : 'Confirmar pedido' }}</button>
         </div>
         }
       </div>
@@ -716,6 +752,18 @@ function parecido(a: string, b: string): number {
 })
 export class TiendaPage implements OnInit {
   sb = inject(SupabaseService);
+  private cdr = inject(ChangeDetectorRef);
+  /** Se acaba de aplicar un cupón: su renglón brilla */
+  cuponRecien = signal(false);
+  /** El pedido ya quedó: el botón se pone verde con "¡Listo!" un momento */
+  pedidoListo = signal(false);
+
+  /** La foto terminó de cargar: se quita el brillo de carga y aparece suave */
+  fotoLista(ev: Event): void {
+    const img = ev.target as HTMLImageElement;
+    img.classList.add('ok');
+    img.parentElement?.classList.add('foto-ok');
+  }
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   cli = inject(ClienteService);
@@ -820,6 +868,8 @@ export class TiendaPage implements OnInit {
     }
     this.cupon.set(data as Cupon);
     this.verCupon.set(false);
+    this.cuponRecien.set(true);
+    setTimeout(() => this.cuponRecien.set(false), 1600);
   }
 
   quitarCupon(): void {
@@ -894,9 +944,10 @@ export class TiendaPage implements OnInit {
     }
   }
 
-  alternarFav(p: ProductoTienda): void {
+  alternarFav(p: ProductoTienda, ev?: Event): void {
     const n = new Set(this.favs());
     const on = !n.has(p.id);
+    if (on) latirCorazon(ev?.currentTarget as Element | null);
     if (on) n.add(p.id);
     else n.delete(p.id);
     this.favs.set(n);
@@ -904,7 +955,7 @@ export class TiendaPage implements OnInit {
     this.guardarFavsLocal(n);
     // Con cuenta: también queda en la cuenta (así los ve en cualquier celular)
     if (this.cli.perfil()) void this.cli.favorito(p.id, on);
-    else if (on) this.avisar('♥ Guardado en este celular · ingresa a tu cuenta para tenerlos en cualquier lado');
+    else if (on) this.avisar('Guardado en este celular · ingresa a tu cuenta para tenerlos en cualquier lado');
   }
   private guardarFavsLocal(n: Set<string>): void {
     try {
@@ -1193,7 +1244,7 @@ export class TiendaPage implements OnInit {
     if (!pid || this.sel()?.id === pid) return;
     const directo = t.productos.find((x) => x.id === pid);
     if (directo) void this.abrir(directo);
-    else this.avisoProducto.set('Ese producto ya no está disponible. Mira los demás 👇');
+    else this.avisoProducto.set('Ese producto ya no está disponible. Mira los demás.');
   }
 
   /** Al volver a la tienda desde Mi cuenta (pantalla reutilizada) */
@@ -1315,15 +1366,9 @@ export class TiendaPage implements OnInit {
     this.verCarrito.set(true);
   }
 
-  /** Ícono de cada categoría (por palabras, así aguanta nombres parecidos) */
+  /** Ícono (ionicons) de cada categoría */
   icono(c: string): string {
-    const n = normal(c);
-    const mapa: [RegExp, string][] = [
-      [/jug|beb|nin/, '🧸'], [/organiz/, '🗂️'], [/cocin/, '🍳'], [/herram/, '🔧'], [/bellez|cuidad/, '💄'], [/tecno|celul|electr/, '📱'],
-      [/limpi/, '🧽'], [/hogar|casa/, '🏠'], [/carro|moto/, '🏍️'], [/ilumin|solar|luz|lampar/, '💡'], [/deport|camp/, '⛺'], [/bols|malet/, '🎒'],
-      [/mascot/, '🐾'], [/ropa|moda/, '👕'], [/salud/, '💊'], [/oficin|escol/, '✏️'],
-    ];
-    return mapa.find(([r]) => r.test(n))?.[1] ?? '🛍️';
+    return iconoCategoria(normal(c));
   }
 
   /** Foto que se ve en el detalle */
@@ -1373,7 +1418,7 @@ export class TiendaPage implements OnInit {
       if (!p || p.agotado || !colorOk || !tallaOk) { faltan++; continue; }
       this.agregar(p, i.cantidad, i.color, i.talla);
     }
-    if (!this.lineas().length) return this.avisar('Esos productos ya no están disponibles 😕');
+    if (!this.lineas().length) return this.avisar('Esos productos ya no están disponibles.');
     this.abrirCarrito();
     if (faltan) this.avisar(faltan === 1 ? 'Un producto ya no está disponible' : `${faltan} productos ya no están disponibles`);
   }
@@ -1407,7 +1452,22 @@ export class TiendaPage implements OnInit {
 
   @ViewChild('detalle') private detalle?: ElementRef<HTMLElement>;
 
-  async abrir(p: ProductoTienda): Promise<void> {
+  /** Abre el producto; si se tocó su foto, la foto crece hasta la vista grande (View Transitions) */
+  abrir(p: ProductoTienda, ev?: Event): void {
+    const img = (ev?.currentTarget as Element | null)?.querySelector('img');
+    const doc = document as Document & { startViewTransition?: (f: () => void) => { finished: Promise<void> } };
+    if (!img || !doc.startViewTransition || movimientoReducido()) return void this.abrirYa(p);
+    img.style.viewTransitionName = 'foto-prod';
+    document.documentElement.classList.add('vt-foto');
+    const t = doc.startViewTransition(() => {
+      img.style.viewTransitionName = '';
+      void this.abrirYa(p);
+      this.cdr.detectChanges();
+    });
+    void t.finished.finally(() => document.documentElement.classList.remove('vt-foto'));
+  }
+
+  private async abrirYa(p: ProductoTienda): Promise<void> {
     this.evento('ver', p.id);
     this.abrirPantalla();
     this.verCarrito.set(false);
@@ -1444,6 +1504,8 @@ export class TiendaPage implements OnInit {
   /** Agrega y vuelve al catálogo */
   agregarSel(p: ProductoTienda): void {
     if (!this.elegido(p)) return;
+    const foto = document.querySelectorAll('.t-pantalla .t-fotos img')[this.fotoI()] ?? document.querySelector('.t-pantalla .t-fotos img');
+    volarA(foto, document.querySelector('.t-icono-carrito'));
     this.cerrarPantalla();
     this.avisar('✓ Agregado a tu pedido');
   }
@@ -1510,6 +1572,7 @@ export class TiendaPage implements OnInit {
       // Lleva al primer dato que falta
       const id = this.errNombre() ? 'tn' : this.errTel() ? 'tt' : this.errDir() ? 'td' : 'tb';
       document.getElementById(id)?.focus();
+      setTimeout(() => document.querySelectorAll('app-tienda .mal').forEach((e) => sacudir(e)));
       return this.error.set('Revisa los datos marcados en rojo.');
     }
     // Con tarjeta: primero la tarjeta (si es nueva, Wompi la convierte en token) y después el pedido
@@ -1556,8 +1619,14 @@ export class TiendaPage implements OnInit {
       location.assign(url && url.startsWith('https://checkout.wompi.co/') ? url : `/pago/${r.codigo}`);
       return;
     }
+    if (!movimientoReducido()) {
+      this.pedidoListo.set(true);
+      await new Promise((ok) => setTimeout(ok, 700));
+      this.pedidoListo.set(false);
+    }
     this.enviando.set(false);
     this.hecho.set({ id: r.id, total: Number(r.subtotal) + Number(r.domicilio), domicilioPendiente: r.domicilio_por_confirmar, codigo: r.codigo });
+    setTimeout(() => confeti({ y: 160 }), 350);
     this.lineas.set([]);
     this.cupon.set(null);
     this.cerrarPantalla();
@@ -1583,6 +1652,7 @@ export class TiendaPage implements OnInit {
         this.enviando.set(false);
         this.tNumero.set(''); this.tCvc = ''; this.tVence = ''; this.tTitular = '';
         this.hecho.set({ id: r?.id ?? 0, total: this.total(), domicilioPendiente: !!r?.domicilio_por_confirmar, codigo, pagado: true });
+        setTimeout(() => confeti({ y: 160 }), 350);
         this.lineas.set([]);
         this.cupon.set(null);
         this.cerrarPantalla();

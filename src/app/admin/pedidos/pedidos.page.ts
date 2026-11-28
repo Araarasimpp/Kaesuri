@@ -22,6 +22,7 @@ import { NotificacionesService } from '../../core/services/notificaciones.servic
 import { ChatHojaComponent } from '../../shared/chat-pedido/chat-hoja.component';
 import { DespacharNacionalComponent } from '../../shared/envio-nacional/despachar-nacional.component';
 import { mensajeGuia } from '../../shared/envio-nacional/envio-nacional';
+import { saltar } from '../../shared/animar/animar';
 
 interface ItemFila {
   nombre: string;
@@ -271,6 +272,19 @@ export class PedidosPage implements OnInit, OnDestroy {
     }
     this.loading = false;
     this.cdr.detectChanges();
+    this.saltarConteos();
+  }
+
+  /** Conteos de la vez anterior: si uno cambia, su número salta (como en Jasta) */
+  private conteosAntes: Record<string, number> | null = null;
+  private saltarConteos(): void {
+    const c: Record<string, number> = {};
+    this.estados.forEach((e) => (c[e.valor] = Number(this.contarEstado(e.valor)) || 0));
+    const antes = this.conteosAntes;
+    this.conteosAntes = c;
+    if (!antes) return;
+    const tabs = document.querySelectorAll('app-pedidos .tabs .tab-count');
+    this.estados.forEach((e, i) => { if (c[e.valor] !== antes[e.valor]) saltar(tabs[i], 1.4); });
   }
 
   async cargarMas(): Promise<void> {

@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { inicioDiaColombia, diaColombiaDe, hoyColombiaISO } from '../../shared/fecha-colombia';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
+import { CuentaDirective } from '../../shared/animar/animar';
 import { PreguntaleComponent } from './preguntale.component';
 
 interface PedidoResumen {
@@ -45,7 +46,7 @@ interface DomiciliarioActivo {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [SkeletonComponent, CommonModule, RouterLink, FormsModule, PreguntaleComponent],
+  imports: [SkeletonComponent, CommonModule, RouterLink, FormsModule, PreguntaleComponent, CuentaDirective],
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss'],
 })

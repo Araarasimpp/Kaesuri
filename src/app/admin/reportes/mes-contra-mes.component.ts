@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { mensajeError, numero, pesos } from '../../shared/formato';
 import { formatoFechaCO, hoyColombiaISO } from '../../shared/fecha-colombia';
+import { CuentaDirective } from '../../shared/animar/animar';
 
 interface Cifras { desde: string; hasta: string; pedidos: number; ventas: number; ganancia: number; comisiones: number; gastos: number }
 interface Comparacion { en_curso: boolean; actual: Cifras; anterior: Cifras; anio: Cifras }
@@ -16,7 +17,7 @@ type Clave = 'ventas' | 'pedidos' | 'ganancia' | 'comisiones' | 'gastos' | 'util
   selector: 'app-mes-contra-mes',
   standalone: true,
   host: { class: 'jt' },
-  imports: [FormsModule],
+  imports: [FormsModule, CuentaDirective],
   styles: [
     `
       :host { display: flex; flex-direction: column; gap: 14px; }
@@ -58,7 +59,7 @@ type Clave = 'ventas' | 'pedidos' | 'ganancia' | 'comisiones' | 'gastos' | 'util
             @for (f of filas; track f.clave) {
               <tr [class.util]="f.clave === 'utilidad'">
                 <td>{{ f.label }}</td>
-                <td class="v">{{ mostrar(valor(c.actual, f.clave), f.clave) }}</td>
+                <td class="v"><span [cuenta]="valor(c.actual, f.clave)" [cuentaFormato]="f.clave === 'pedidos' ? 'numero' : 'pesos'"></span></td>
                 <td class="v">{{ mostrar(valor(c.anterior, f.clave), f.clave) }}
                   @if (cambio(c.actual, c.anterior, f.clave); as k) { <span class="cambio" [class.sube]="bien(k, f.clave)" [class.baja]="!bien(k, f.clave)">{{ k > 0 ? '+' : '' }}{{ k }} % este mes</span> }</td>
                 <td class="v">{{ mostrar(valor(c.anio, f.clave), f.clave) }}
@@ -70,7 +71,7 @@ type Clave = 'ventas' | 'pedidos' | 'ganancia' | 'comisiones' | 'gastos' | 'util
       </div>
       <div class="barras" aria-label="Ventas comparadas">
         @for (b of barras(); track b.label) {
-          <div class="barra"><span>{{ b.label }}</span><span class="riel"><i [class]="b.clase" [style.width.%]="b.pct"></i></span><b class="num">{{ pesos(b.v) }}</b></div>
+          <div class="barra"><span>{{ b.label }}</span><span class="riel"><i [class]="'llenar ' + b.clase" [style.width.%]="b.pct"></i></span><b class="num">{{ pesos(b.v) }}</b></div>
         }
       </div>
       <p class="nota">Ventas sin domicilios de los pedidos entregados, por el día en que se subieron. Utilidad = ganancia de la tienda menos gastos (los gastos de meses en que no se registraban salen en cero).</p>

@@ -22,6 +22,7 @@ import { MetodoPago } from '../../shared/models/models';
 import { IconoWazeComponent } from '../../shared/icono-waze/icono-waze.component';
 import { lugarParaMapa } from '../../shared/direccion-mapa';
 import { SinSenalService } from '../../shared/sin-senal.service';
+import { JalarRecargarDirective, confeti } from '../../shared/animar/animar';
 
 interface PedidoRuta {
   id: string;
@@ -59,7 +60,7 @@ interface EntregaJasta {
 @Component({
   selector: 'app-inicio-domiciliario',
   standalone: true,
-  imports: [IconoWazeComponent, SkeletonComponent, CommonModule, IonIcon, EntregarPedidoComponent, ChatHojaComponent, EntregasHechasComponent, NovedadComponent, QrPagoComponent],
+  imports: [IconoWazeComponent, SkeletonComponent, CommonModule, IonIcon, EntregarPedidoComponent, ChatHojaComponent, EntregasHechasComponent, NovedadComponent, QrPagoComponent, JalarRecargarDirective],
   templateUrl: './inicio.page.html',
   styleUrls: ['./inicio.page.scss'],
 })
@@ -422,6 +423,7 @@ export class InicioDomiciliarioPage implements OnInit, OnDestroy {
     this.entregandoJasta = null;
     await this.cargarJasta();
     void this.hechas?.cargar();
+    this.celebrarSiTermino();
   }
 
   productosJasta(p: PedidoJasta): string[] {
@@ -555,6 +557,21 @@ export class InicioDomiciliarioPage implements OnInit, OnDestroy {
   async onEntregado(): Promise<void> {
     this.pedidoEntregando = null;
     await this.cargarPedidos();
+    void this.hechas?.cargar();
+    this.celebrarSiTermino();
+  }
+
+  /** Entregó la última parada de la ruta: confeti (como en Jasta) */
+  private celebrarSiTermino(): void {
+    if (this.rutaServidor().length === 0) {
+      confeti();
+      this.toast.ok('¡Terminaste tu ruta!');
+    }
+  }
+
+  /** Jalar hacia abajo para recargar */
+  async recargarTodo(): Promise<void> {
+    await Promise.all([this.cargarPedidos(), this.cargarJasta()]);
     void this.hechas?.cargar();
   }
 

@@ -10,6 +10,7 @@ import { diaColombiaDe, formatoFechaCO, hoyColombiaISO } from '../../shared/fech
 
 import { avisar, confirmar } from '../../shared/dialogo';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
+import { monedasAlcancia } from '../../shared/animar/animar';
 type FiltroCuadre = 'todos' | 'pendiente' | 'confirmado';
 const TAMANO_LISTA = 60;
 
@@ -371,6 +372,8 @@ export class AdminCuadresPage implements OnInit, OnDestroy {
     this.confirmandoId = null;
 
     if (!error) {
+      // Monedas que caen en la alcancía, como en Jasta
+      monedasAlcancia();
       await this.cargarTodo();
     } else {
       this.cdr.detectChanges();

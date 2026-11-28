@@ -2,6 +2,7 @@
 // Barra de arriba en el celular: logo, tema, avisos y la cuenta (foto). Va dentro
 // del contenido (pegada arriba al hacer scroll), así nunca tapa los botones de cada página.
 // En pantallas grandes no se muestra (allá está el menú lateral o los botones de siempre).
+import { cambiarTemaConCirculo } from '../animar/animar';
 import { Component, HostBinding, Input } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
@@ -44,7 +45,7 @@ import { CambiarAreaComponent } from '../cambiar-area/cambiar-area.component';
         <img src="assets/icon/logo.png" alt="" />
         <span>Variedades JYB</span>
       </div>
-      <button type="button" class="tema" (click)="theme.toggle()" [attr.aria-label]="theme.isDark() ? 'Modo claro' : 'Modo oscuro'">
+      <button type="button" class="tema" (click)="cambiarTema($event)" [attr.aria-label]="theme.isDark() ? 'Modo claro' : 'Modo oscuro'">
         <ion-icon [name]="theme.isDark() ? 'sunny-outline' : 'moon-outline'"></ion-icon>
       </button>
       <app-notificaciones modo="barra"></app-notificaciones>
@@ -53,6 +54,10 @@ import { CambiarAreaComponent } from '../cambiar-area/cambiar-area.component';
   `,
 })
 export class BarraMovilComponent {
+  cambiarTema(ev: Event): void {
+    cambiarTemaConCirculo(ev, () => this.theme.toggle());
+  }
+
   /** En las áreas sin menú lateral la barra se ve también en el computador */
   @Input() @HostBinding('class.siempre') siempre = false;
 

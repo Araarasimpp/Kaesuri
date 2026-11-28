@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { numero } from '../formato';
+import { CuentaDirective, confetiUnaVez } from '../animar/animar';
 
 interface Avance { tipo: 'vendedor' | 'domiciliario'; cantidad: number; meta: number }
 interface MiMeta { hoy: string; fin_mes: string; mes: Avance[]; semana: Avance[] }
@@ -13,7 +14,7 @@ interface MiMeta { hoy: string; fin_mes: string; mes: Avance[]; semana: Avance[]
 @Component({
   selector: 'app-mi-meta',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, CuentaDirective],
   styles: [
     `
       :host { display: block; }
@@ -43,10 +44,10 @@ interface MiMeta { hoy: string; fin_mes: string; mes: Avance[]; semana: Avance[]
           <div class="fila" [class.semana]="f.semana">
             <div class="cifras">
               <span><strong>{{ numero(f.a.cantidad) }}</strong> de {{ numero(f.a.meta) }} {{ f.que }} {{ f.semana ? 'esta semana' : 'este mes' }}</span>
-              <span class="pct">{{ f.pct }} %</span>
+              <span class="pct" [cuenta]="f.pct" cuentaFormato="porcentaje"></span>
             </div>
             <div class="avance" [class.lista]="f.pct >= 100" role="progressbar" [attr.aria-valuenow]="f.pct" aria-valuemin="0" aria-valuemax="100"
-              [attr.aria-label]="'Avance de la meta ' + (f.semana ? 'de la semana' : 'del mes')"><i [style.width.%]="f.pct > 100 ? 100 : f.pct"></i></div>
+              [attr.aria-label]="'Avance de la meta ' + (f.semana ? 'de la semana' : 'del mes')"><i class="llenar" [style.width.%]="f.pct > 100 ? 100 : f.pct"></i></div>
             @if (f.nota) { <p class="nota" [class.ok]="f.pct >= 100">{{ f.nota }}</p> }
           </div>
         }
@@ -86,6 +87,16 @@ export class MiMetaComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const { data } = await this.sb.client.rpc('mi_meta');
-    if (data) this.datos.set(data as MiMeta);
+    if (!data) return;
+    const d = data as MiMeta;
+    this.datos.set(d);
+    // Meta cumplida: confeti una vez por mes (o por semana), como en Jasta
+    const cumplida = this.filas().find((f) => f.pct >= 100);
+    if (cumplida) {
+      const h = new Date(d.hoy + 'T12:00:00');
+      h.setDate(h.getDate() - ((h.getDay() + 6) % 7));
+      const periodo = cumplida.semana ? h.toISOString().slice(0, 10) : d.fin_mes;
+      setTimeout(() => confetiUnaVez(`meta-${cumplida.clave}-${periodo}-${this.sb.perfil()?.id}`), 700);
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { cambiarTemaConCirculo } from '../../shared/animar/animar';
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -90,8 +91,8 @@ export class DespachadorLayoutComponent {
     this.collapsed = !this.collapsed;
   }
 
-  toggleTheme(): void {
-    this.theme.toggle();
+  toggleTheme(ev?: Event): void {
+    cambiarTemaConCirculo(ev, () => this.theme.toggle());
   }
 
   async logout(): Promise<void> {

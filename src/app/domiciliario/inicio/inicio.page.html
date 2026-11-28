@@ -1,4 +1,4 @@
-<div class="domiciliario-page">
+<div class="domiciliario-page" jalarRecargar (recargar)="recargarTodo()">
   <div class="cabecera">
     <h1>Mis entregas</h1>
     <button type="button" class="btn-qr" *ngIf="hayCuentas" (click)="qr = { total: null, detalle: '' }">

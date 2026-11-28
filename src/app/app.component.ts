@@ -8,6 +8,8 @@ import { ToastComponent } from './shared/toast/toast.component';
 import { NuevaVersionComponent } from './shared/version/nueva-version.component';
 import { activarArrastreDeHojas } from './shared/arrastrar-hojas';
 import { PresenciaService } from './core/services/presencia.service';
+import { registrarIconos } from './shared/iconos';
+import { activarCopiadoVisual } from './shared/animar/animar';
 
 @Component({
   selector: 'app-root',
@@ -26,6 +28,9 @@ export class AppComponent implements OnInit, OnDestroy {
 
   constructor() {
     // Estado activo / ausente / desconectado de cada persona (arranca al haber sesión)
+    // Íconos y animación de "copiado" compartidos (como en Jasta)
+    registrarIconos();
+    activarCopiadoVisual();
     inject(PresenciaService);
     const router = inject(Router);
     const sub = router.events.subscribe((e) => {

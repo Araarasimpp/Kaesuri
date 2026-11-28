@@ -26,7 +26,7 @@
     <div class="sidebar-footer">
       <app-cambiar-area modo="sidebar" [compacto]="collapsed"></app-cambiar-area>
       <app-notificaciones modo="sidebar" [compacto]="collapsed"></app-notificaciones>
-      <button class="footer-btn" (click)="toggleTheme()">
+      <button class="footer-btn" (click)="toggleTheme($event)">
         <ion-icon [name]="theme.isDark() ? 'sunny-outline' : 'moon-outline'"></ion-icon>
         <span *ngIf="!collapsed">{{ theme.isDark() ? 'Modo claro' : 'Modo oscuro' }}</span>
       </button>

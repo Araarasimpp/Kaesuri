@@ -2,11 +2,12 @@
 // Campana de avisos. modo="sidebar": dentro del menú lateral (PC).
 // modo="flotante": botón fijo arriba a la derecha. modo="barra": dentro de la barra de arriba del celular.
 
-import { Component, ElementRef, HostListener, Input, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnInit, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Notificacion, NotificacionesService } from '../../core/services/notificaciones.service';
 import { PushService } from '../../core/services/push.service';
+import { campanita } from '../animar/animar';
 
 @Component({
   selector: 'app-notificaciones',
@@ -29,7 +30,15 @@ export class NotificacionesComponent implements OnInit {
     public push: PushService,
     private router: Router,
     private host: ElementRef<HTMLElement>
-  ) {}
+  ) {
+    // Si llegan avisos nuevos, la campanita se mueve (como en Jasta)
+    let antes: number | null = null;
+    effect(() => {
+      const n = this.avisos.noLeidas();
+      if (antes !== null && n > antes) setTimeout(() => campanita(this.host.nativeElement.querySelector('.campana')));
+      antes = n;
+    });
+  }
 
   ngOnInit(): void {
     this.avisos.iniciar();

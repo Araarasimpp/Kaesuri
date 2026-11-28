@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MiMetaComponent } from '../../shared/mi-meta/mi-meta.component';
+import { CuentaDirective } from '../../shared/animar/animar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
@@ -76,7 +77,7 @@ const POR_PAGINA = 20;
   selector: 'app-mi-panel',
   standalone: true,
   host: { class: 'jt' },
-  imports: [FormsModule, RouterLink, IonIcon, ChatHojaComponent, AvatarComponent, MiMetaComponent],
+  imports: [FormsModule, RouterLink, IonIcon, ChatHojaComponent, AvatarComponent, MiMetaComponent, CuentaDirective],
   styleUrls: ['../../shared/jasta-tablero.scss'],
   styles: [
     `
@@ -199,22 +200,22 @@ const POR_PAGINA = 20;
       <div class="kpis" role="list" [class.cargando]="cargando()" [attr.aria-busy]="cargando()">
         <div class="kpi kpi-principal" role="listitem">
           <span class="kpi-label">Mi ganancia</span>
-          <span class="kpi-valor num gana">{{ panel() ? pesos(panel()!.ganancia) : '…' }}</span>
+          <span class="kpi-valor num gana" [cuenta]="panel()?.ganancia" cuentaFormato="pesos"></span>
           <span class="kpi-nota">Pedidos entregados</span>
         </div>
         <div class="kpi" role="listitem">
           <span class="kpi-label">Por ganar</span>
-          <span class="kpi-valor num">{{ panel() ? pesos(panel()!.ganancia_en_curso) : '…' }}</span>
+          <span class="kpi-valor num" [cuenta]="panel()?.ganancia_en_curso" cuentaFormato="pesos"></span>
           <span class="kpi-nota num">{{ numero(panel()?.en_curso) }} {{ panel()?.en_curso === 1 ? 'pedido en curso' : 'pedidos en curso' }}</span>
         </div>
         <div class="kpi" role="listitem">
           <span class="kpi-label">Vendido</span>
-          <span class="kpi-valor num">{{ panel() ? pesos(panel()!.ventas) : '…' }}</span>
+          <span class="kpi-valor num" [cuenta]="panel()?.ventas" cuentaFormato="pesos"></span>
           <span class="kpi-nota num">{{ numero(panel()?.unidades) }} unidades entregadas</span>
         </div>
         <div class="kpi" role="listitem">
           <span class="kpi-label">Entregados</span>
-          <span class="kpi-valor num">{{ numero(panel()?.entregados) }}</span>
+          <span class="kpi-valor num" [cuenta]="panel()?.entregados"></span>
           <span class="kpi-nota num">{{ numero(panel()?.cancelados) }} {{ panel()?.cancelados === 1 ? 'cancelado' : 'cancelados' }}</span>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { AparecerDirective } from '../../shared/animar/animar';
 import { FormsModule } from '@angular/forms';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
@@ -62,7 +63,7 @@ function ultimosMeses(): { id: string; label: string }[] {
   selector: 'app-ranking',
   standalone: true,
   host: { class: 'jt' },
-  imports: [FormsModule, IonIcon, AvatarComponent],
+  imports: [FormsModule, IonIcon, AvatarComponent, AparecerDirective],
   styleUrls: ['../../shared/jasta-tablero.scss'],
   styles: [
     `
@@ -183,7 +184,7 @@ function ultimosMeses(): { id: string; label: string }[] {
         @if (lista().length) {
           <ol class="lista">
             @for (f of lista(); track f.usuario_id; let i = $index) {
-              <li class="fila" [class.yo]="esYo(f)">
+              <li class="fila" [class.yo]="esYo(f)" aparecer [aparecerI]="i">
                 <span class="puesto num">{{ i < podio().length ? medallas[i] : i + 1 }}</span>
                 <app-avatar [nombre]="f.nombre" [foto]="f.avatar_url" [tam]="36"></app-avatar>
                 <div class="info">
@@ -199,7 +200,7 @@ function ultimosMeses(): { id: string; label: string }[] {
                   }
                   @if (avance(f) !== null) {
                     <div class="progreso" [attr.aria-label]="'Avance de la meta: ' + avance(f) + '%'">
-                      <span [style.width.%]="avance(f)" [class.lograda]="avance(f) === 100"></span>
+                      <span class="llenar" [style.width.%]="avance(f)" [class.lograda]="avance(f) === 100"></span>
                     </div>
                   }
 

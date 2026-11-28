@@ -16,22 +16,22 @@
     <section class="stats-row">
       <div class="stat-card destacada">
         <span class="stat-label">Ventas de hoy</span>
-        <span class="stat-valor">{{ formatoMoneda(ventasHoy) }}</span>
+        <span class="stat-valor" [cuenta]="ventasHoy" cuentaFormato="pesos"></span>
         <span class="stat-caption">Ganancia: {{ formatoMoneda(gananciaHoy) }}</span>
       </div>
       <div class="stat-card">
         <span class="stat-label">Pedidos pendientes</span>
-        <span class="stat-valor">{{ pedidosPendientes }}</span>
+        <span class="stat-valor" [cuenta]="pedidosPendientes"></span>
         <span class="stat-caption">Por asignar domiciliario</span>
       </div>
       <div class="stat-card">
         <span class="stat-label">En ruta</span>
-        <span class="stat-valor">{{ pedidosEnRuta }}</span>
+        <span class="stat-valor" [cuenta]="pedidosEnRuta"></span>
         <span class="stat-caption">Entregas en curso</span>
       </div>
       <div class="stat-card" [class.alerta]="cuadresPendientes.length">
         <span class="stat-label">Cuadres por confirmar</span>
-        <span class="stat-valor">{{ cuadresPendientes.length }}</span>
+        <span class="stat-valor" [cuenta]="cuadresPendientes.length"></span>
         <span class="stat-caption">{{ cuadresPendientes.length ? 'Requieren revisión' : 'Todo al día' }}</span>
       </div>
     </section>
@@ -47,22 +47,22 @@
       <div class="stats-row">
         <a class="stat-card destacada" routerLink="/admin/ventas-local">
           <span class="stat-label">Ganancia tienda</span>
-          <span class="stat-valor">{{ formatoMoneda(l.ganancia_tienda) }}</span>
+          <span class="stat-valor" [cuenta]="l.ganancia_tienda" cuentaFormato="pesos"></span>
           <span class="stat-caption">Solo ventas del local</span>
         </a>
         <a class="stat-card" routerLink="/admin/ventas-local">
           <span class="stat-label">Vendido</span>
-          <span class="stat-valor">{{ formatoMoneda(l.total) }}</span>
+          <span class="stat-valor" [cuenta]="l.total" cuentaFormato="pesos"></span>
           <span class="stat-caption">{{ l.ventas }} {{ l.ventas === 1 ? 'venta' : 'ventas' }} · {{ l.unidades }} {{ l.unidades === 1 ? 'unidad' : 'unidades' }}</span>
         </a>
         <div class="stat-card">
           <span class="stat-label">Efectivo</span>
-          <span class="stat-valor">{{ formatoMoneda(l.efectivo) }}</span>
+          <span class="stat-valor" [cuenta]="l.efectivo" cuentaFormato="pesos"></span>
           <span class="stat-caption">Lo que entró a la caja</span>
         </div>
         <div class="stat-card">
           <span class="stat-label">Transferencias</span>
-          <span class="stat-valor">{{ formatoMoneda(l.transferencia) }}</span>
+          <span class="stat-valor" [cuenta]="l.transferencia" cuentaFormato="pesos"></span>
           <span class="stat-caption">Ticket promedio {{ formatoMoneda(l.ventas ? l.total / l.ventas : 0) }}</span>
         </div>
       </div>

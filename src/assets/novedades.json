@@ -1,5 +1,20 @@
 [
   {
+    "id": "2026-11-28-animaciones",
+    "fecha": "2026-11-28",
+    "hora": "17:40",
+    "titulo": "La app se mueve como Jasta",
+    "cuerpo": "Los números del inicio, tu panel y Mes contra mes suben rodando, las barras de las metas y del ranking se llenan, la campanita se mueve cuando llega un aviso nuevo y el modo claro / oscuro cambia con un círculo. Al cumplir tu meta y al terminar tu ruta sale confeti. En Mis entregas puedes jalar hacia abajo para recargar. En la tienda las categorías tienen íconos y el producto vuela al carrito.",
+    "roles": [
+      "admin",
+      "despachador",
+      "vendedor",
+      "domiciliario",
+      "local",
+      "recolector"
+    ]
+  },
+  {
     "id": "2026-11-28-ia-pedidos",
     "fecha": "2026-11-28",
     "hora": "13:30",

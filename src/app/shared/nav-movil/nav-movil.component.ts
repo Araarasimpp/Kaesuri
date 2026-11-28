@@ -2,6 +2,7 @@
 // Barra de navegación de abajo en el celular. Flota por encima de la barra de gestos
 // del iPhone y muestra las secciones principales con su nombre; "Más" abre todas las
 // opciones del área (también el tema y cerrar sesión), así ninguna queda escondida.
+import { cambiarTemaConCirculo } from '../animar/animar';
 import { Component, HostBinding, HostListener, Input, computed, effect, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
@@ -115,7 +116,7 @@ const normal = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
           </div>
         }
         <div class="fila">
-          <button type="button" class="b" (click)="theme.toggle()">
+          <button type="button" class="b" (click)="cambiarTema($event)">
             <ion-icon [name]="theme.isDark() ? 'sunny-outline' : 'moon-outline'" aria-hidden="true"></ion-icon>{{ theme.isDark() ? 'Modo claro' : 'Modo oscuro' }}
           </button>
           <button type="button" class="b salir" (click)="salir()">
@@ -127,6 +128,10 @@ const normal = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   `,
 })
 export class NavMovilComponent {
+  cambiarTema(ev: Event): void {
+    cambiarTemaConCirculo(ev, () => this.theme.toggle());
+  }
+
   /** Secciones que se ven siempre (hasta 4; la mitad a cada lado del botón +) */
   @Input() principales: ItemNav[] = [];
   /** Todas las secciones del área (se ven en "Más") */
