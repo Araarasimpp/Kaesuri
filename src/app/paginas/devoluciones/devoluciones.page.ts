@@ -283,9 +283,15 @@ const ESTADOS_GARANTIA = [
           <button class="b b-icono" aria-label="Cerrar" (click)="envioDe.set(null)"><ion-icon name="close-outline"></ion-icon></button></div>
         <div class="hoja-body">
           <p class="ayuda" style="margin: 0">{{ e.antes ? 'El envío anterior ya terminó. ' : '' }}Si lo lleva un domiciliario, se crea el envío con su QR para escanearlo en Despachar; pasa por su cuadre como cualquier pedido.</p>
-          <div class="campo"><label for="en-dom">Domicilio (lo paga el negocio, va a Gastos)</label>
+          <div class="campo"><label for="en-dom">Domicilio</label>
             <input pesos id="en-dom" class="num" [(ngModel)]="enDomicilio" placeholder="$ 0" /></div>
-          @if (e.cobrar) { <p class="ayuda" style="margin: 0">El domiciliario cobra {{ pesos(e.cobrar) }} (deducible contra entrega).</p> }
+          <label class="check"><input type="checkbox" [(ngModel)]="enPagaCliente" /> <span>El domicilio lo paga el cliente</span></label>
+          <p class="ayuda" style="margin: 0">{{ enPagaCliente
+            ? 'El domiciliario se lo cobra al cliente; no es un gasto de la tienda.'
+            : 'Lo paga la tienda: se le descuenta al domiciliario en su cuadre y va a Gastos.' }}</p>
+          @if (e.cobrar + (enPagaCliente ? +(enDomicilio || 0) : 0); as total) {
+            <p class="ayuda" style="margin: 0">El domiciliario cobra {{ pesos(total) }}{{ e.cobrar && enPagaCliente && enDomicilio ? ' (deducible + domicilio)' : e.cobrar ? ' (deducible contra entrega)' : ' (domicilio)' }}.</p>
+          }
         </div>
         <div class="hoja-pie">
           <button class="b" (click)="soloImprimir()">Solo imprimir</button>
@@ -431,19 +437,21 @@ export class DevolucionesPage {
       return;
     }
     this.enDomicilio = null;
+    this.enPagaCliente = false;
     // El deducible se cobra una sola vez: solo en el primer envío
     this.envioDe.set({ id, datos, cobrar: envio ? 0 : cobroDe(datos), antes: !!envio });
   }
 
   envioDe = signal<{ id: number; datos: DevolucionParaRotulo; cobrar: number; antes: boolean } | null>(null);
   enDomicilio: number | null = null;
+  enPagaCliente = false;
 
   async crearEnvio(): Promise<void> {
     const e = this.envioDe();
     if (!e) return;
     this.guardando.set(true);
     try {
-      const n = await crearEnvioDevolucion(this.sb.client, this.rotulos, e.id, e.datos, Number(this.enDomicilio) || 0, e.cobrar, true);
+      const n = await crearEnvioDevolucion(this.sb.client, this.rotulos, e.id, e.datos, Number(this.enDomicilio) || 0, e.cobrar, true, this.enPagaCliente);
       this.toast.ok(`Envío #${n} creado: escanéalo en Despachar para asignárselo al domiciliario`);
       this.envioDe.set(null);
       await Promise.all([this.cargar(), this.cargarPendientes()]);

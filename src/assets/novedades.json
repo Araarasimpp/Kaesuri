@@ -1,5 +1,29 @@
 [
   {
+    "id": "2026-12-03-domicilio-cliente",
+    "fecha": "2026-12-03",
+    "hora": "17:15",
+    "titulo": "El domicilio de un cambio lo puede pagar el cliente",
+    "cuerpo": "Al crear el envío de un cambio o una garantía, marca \"El domicilio lo paga el cliente\": el domiciliario se lo cobra junto con lo demás y no queda como gasto de la tienda. El rótulo muestra el total a cobrar con el domicilio incluido.",
+    "roles": [
+      "admin",
+      "despachador",
+      "local",
+      "domiciliario"
+    ],
+    "secciones": [
+      {
+        "titulo": "Cómo se usa",
+        "pasos": [
+          "En Cambios y garantías toca Registrar cambio o garantía y busca el pedido.",
+          "Deja marcado Lo lleva un domiciliario y escribe el domicilio.",
+          "Pega el rótulo y escanéalo en Despachar para asignárselo al domiciliario.",
+          "Para llevarle al cliente la garantía ya arreglada, toca el botón del rótulo de esa garantía y crea un envío nuevo."
+        ]
+      }
+    ]
+  },
+  {
     "id": "2026-11-28-envio-cambios",
     "fecha": "2026-11-28",
     "hora": "17:45",

@@ -200,9 +200,12 @@ const MOTIVOS = [
 
           <label class="check"><input type="checkbox" [(ngModel)]="conEnvio" /> <span>Lo lleva un domiciliario (crea el envío con su rótulo para Despachar)</span></label>
           @if (conEnvio) {
-            <div class="campo"><label for="dv-dom">Domicilio (lo paga el negocio)</label>
+            <div class="campo"><label for="dv-dom">Domicilio</label>
               <input pesos id="dv-dom" class="num" [(ngModel)]="domicilio" placeholder="$ 0" />
-              <small class="nota-com">Se le descuenta al domiciliario en su cuadre, como en cualquier pedido, y queda anotado en Gastos.</small></div>
+              <label class="check"><input type="checkbox" [(ngModel)]="pagaCliente" /> <span>El domicilio lo paga el cliente</span></label>
+              <small class="nota-com">{{ pagaCliente
+                ? 'El domiciliario se lo cobra al cliente junto con lo demás; no es un gasto de la tienda.'
+                : 'Lo paga la tienda: se le descuenta al domiciliario en su cuadre y queda anotado en Gastos.' }}</small></div>
             <label class="check"><input type="checkbox" [(ngModel)]="conRotulo" /> <span>Imprimir el rótulo ahora</span></label>
           } @else {
             <label class="check"><input type="checkbox" [(ngModel)]="conRotulo" /> <span>Imprimir el rótulo</span></label>
@@ -276,6 +279,8 @@ export class DevolucionComponent implements OnInit {
   conRotulo = true;
   /** Un domiciliario va donde el cliente: se crea el envío (pasa por Despachar con su QR y por su cuadre) */
   conEnvio = true;
+  /** El domicilio lo paga el cliente: se suma a lo que cobra el domiciliario y no va a Gastos */
+  pagaCliente = false;
   motivo = signal('defectuoso');
   estado = signal<'vuelve_stock' | 'danado'>('vuelve_stock');
   cant = signal<Record<string, number>>({});
@@ -354,6 +359,7 @@ export class DevolucionComponent implements OnInit {
     this.pedidoS.set(p);
     this.tipo.set('cambio');
     this.domicilio = null;
+    this.pagaCliente = false;
     this.fotos.set([]);
     this.conFotos.set(false);
     // Con un solo producto (y algo por devolver), ya queda elegido
@@ -454,7 +460,7 @@ export class DevolucionComponent implements OnInit {
     }
     try {
       const cobrar = d.diferencia_metodo === 'contra_entrega' ? Number(d.diferencia) || 0 : 0;
-      const n = await crearEnvioDevolucion(this.sb.client, this.rotulos, id, datos, Number(this.domicilio) || 0, cobrar, this.conRotulo);
+      const n = await crearEnvioDevolucion(this.sb.client, this.rotulos, id, datos, Number(this.domicilio) || 0, cobrar, this.conRotulo, this.pagaCliente);
       this.toast.ok(`Envío #${n} creado: escanéalo en Despachar para asignárselo al domiciliario`);
     } catch (e) {
       this.toast.error('No se pudo crear el envío: ' + mensajeError(e));

@@ -6,6 +6,8 @@ export interface DetalleServicio {
   recoge?: { nombre: string; cantidad: number }[];
   entrega?: { nombre: string; cantidad: number }[];
   nota?: string | null;
+  /** El domicilio lo paga el cliente (va sumado a lo que cobra el domiciliario) */
+  paga_cliente?: boolean;
 }
 
 /** Las líneas que se ven como "productos" del envío: RECOGER … / ENTREGAR … */

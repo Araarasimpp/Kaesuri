@@ -121,3 +121,38 @@ begin
     execute v;
   end if;
 end $$;
+
+-- ============================================================================
+--  El domicilio lo puede pagar el cliente (p_detalle->>'paga_cliente' = true):
+--  se suma a lo que cobra el domiciliario (total) y NO va a Gastos ni al domicilio
+--  de la devolución. En el cuadre: cobra deducible + domicilio, se le paga el domicilio.
+-- ============================================================================
+create or replace function public.crear_envio_devolucion(p_devolucion bigint, p_domicilio numeric, p_cobrar numeric, p_detalle jsonb)
+returns bigint language plpgsql security definer set search_path to '' as $function$
+declare d public.devoluciones; pe public.pedidos; v_id uuid; v_num bigint; v_dom numeric := greatest(round(coalesce(p_domicilio, 0)), 0);
+  v_cobrar numeric := greatest(round(coalesce(p_cobrar, 0)), 0); v_tipo text;
+  v_paga_cliente boolean := coalesce((p_detalle->>'paga_cliente')::boolean, false);
+begin
+  if not public.puede_devoluciones() then raise exception 'Sin permiso'; end if;
+  select * into d from public.devoluciones where id = p_devolucion for update;
+  if not found then raise exception 'No existe'; end if;
+  if d.envio_pedido_id is not null and exists (select 1 from public.pedidos where id = d.envio_pedido_id and estado not in ('entregado', 'cancelado')) then
+    raise exception 'Ya tiene un envío en curso';
+  end if;
+  select * into pe from public.pedidos where id = d.pedido_id;
+  v_tipo := case d.tipo when 'cambio' then 'cambio' when 'garantia' then 'garantía' else 'devolución' end;
+  insert into public.pedidos (vendedor_id, estado, alistado_at, alistado_por, cliente_nombre, cliente_telefono, direccion, barrio, observaciones,
+                              valor_domicilio, total, comision, canal, registrado_por, servicio, servicio_detalle, devolucion_id)
+  values (pe.vendedor_id, 'pendiente', now(), auth.uid(), pe.cliente_nombre, pe.cliente_telefono, pe.direccion, pe.barrio,
+          left(initcap(v_tipo) || ' del pedido #' || pe.numero || case when v_paga_cliente and v_dom > 0 then ' · domicilio lo paga el cliente' else '' end
+               || coalesce(' · ' || nullif(p_detalle->>'nota', ''), ''), 300),
+          v_dom, v_cobrar + case when v_paga_cliente then v_dom else 0 end, 0, 'domicilio', auth.uid(), d.tipo, coalesce(p_detalle, '{}'::jsonb), d.id)
+  returning id, numero into v_id, v_num;
+  update public.devoluciones set envio_pedido_id = v_id, domicilio = domicilio + case when v_paga_cliente then 0 else v_dom end where id = d.id;
+  if v_dom > 0 and not v_paga_cliente then
+    insert into public.gastos (fecha, categoria, descripcion, valor, metodo, comprobantes, creado_por, creado_por_nombre)
+    values ((now() at time zone 'America/Bogota')::date, 'transporte', 'Domicilio de ' || v_tipo || ' del pedido #' || pe.numero || ' (envío #' || v_num || ')',
+            v_dom, 'efectivo', '{}', auth.uid(), public.mi_nombre());
+  end if;
+  return v_num;
+end $function$;
