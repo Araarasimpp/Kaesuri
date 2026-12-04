@@ -70,6 +70,7 @@ alter policy "producto_colores_ver" on public.producto_colores using ((select pu
 -- Después de correr esta sección, avísale a Claude para prender "Mi cuenta" en la tienda.
 
 -- ============================================================ 18. Chat del pedido como WhatsApp: fotos y notas de voz
+-- YA APLICADA (2026-12-04): bucket "chat", sus permisos y la regla del texto. Lo pendiente es solo la sección 17.
 -- Bucket privado "chat" (una carpeta por pedido) con permisos solo para quien participa en el pedido,
 -- y la regla del texto: una foto o una nota de voz pueden ir sin texto.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
