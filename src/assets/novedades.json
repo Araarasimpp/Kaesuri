@@ -1,5 +1,29 @@
 [
   {
+    "id": "2026-12-04-mi-cuenta",
+    "fecha": "2026-12-04",
+    "hora": "12:30",
+    "titulo": "Los clientes ya pueden crear su cuenta en la tienda",
+    "cuerpo": "En la tienda aparece \"Ingresar\": el cliente crea su cuenta (o entra con Google si está activado) y ve sus compras, sus direcciones y sus favoritos. Una cuenta de cliente no tiene ningún permiso de adentro de la app.",
+    "roles": [
+      "admin",
+      "despachador",
+      "local",
+      "domiciliario"
+    ],
+    "secciones": [
+      {
+        "titulo": "Cómo se usa",
+        "pasos": [
+          "En Cambios y garantías toca Registrar cambio o garantía y busca el pedido.",
+          "Deja marcado Lo lleva un domiciliario y escribe el domicilio.",
+          "Pega el rótulo y escanéalo en Despachar para asignárselo al domiciliario.",
+          "Para llevarle al cliente la garantía ya arreglada, toca el botón del rótulo de esa garantía y crea un envío nuevo."
+        ]
+      }
+    ]
+  },
+  {
     "id": "2026-12-03-domicilio-cliente",
     "fecha": "2026-12-03",
     "hora": "17:15",

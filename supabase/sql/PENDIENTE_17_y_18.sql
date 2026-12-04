@@ -4,6 +4,8 @@
 --  no vuelvas a correr el archivo grande, porque falla en lo que ya existe y deshace todo.
 -- ============================================================================
 -- ============================================================ 17. Cuentas de clientes de la tienda (registro y seguridad)
+-- YA APLICADA (2026-12-04), con un cambio: en "profiles: select autenticados" cada uno ve además su propia
+-- fila (or id = auth.uid()), para que la app pueda ver que lo desactivaron y cerrarle la sesión.
 -- Antes de prender "Mi cuenta" en la tienda. Las tablas y funciones ya están aplicadas (clientes_cuentas.sql).
 -- a) Un cliente que se registra desde la tienda (o con Google) NO queda como vendedor: queda solo como
 --    cuenta de cliente, sin ningún permiso de adentro. El registro del equipo sigue igual que hoy.
@@ -60,7 +62,7 @@ end $$;
 create or replace trigger pedido_web_confirmado after update of pedido_id on public.pedidos_web for each row execute function public.pedido_web_confirmado();
 revoke all on function public.pedido_web_cliente_cuenta(), public.pedido_web_confirmado() from public, anon, authenticated;
 
-alter policy "profiles: select autenticados" on public.profiles using ((select public.es_equipo()));
+alter policy "profiles: select autenticados" on public.profiles using ((select public.es_equipo()) or id = (select auth.uid()));
 alter policy "productos: select autenticados" on public.productos using ((select public.es_equipo()));
 alter policy "configuracion: select autenticados" on public.configuracion using ((select public.es_equipo()));
 alter policy "zonas: select autenticados" on public.zonas_domicilio using ((select public.es_equipo()));

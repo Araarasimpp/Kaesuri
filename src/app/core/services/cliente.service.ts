@@ -70,11 +70,10 @@ export interface Favorito { id: string; nombre: string; precio: number; imagen_u
 export class ClienteService {
   private sb = inject(SupabaseService);
   /**
-   * Cuentas de clientes prendidas. En Kaesuri quedan APAGADAS hasta correr la sección 17 de
-   * PENDIENTE_correr_en_supabase.sql (registro de clientes sin permisos de adentro y lecturas solo
-   * para el equipo). Apagadas: la tienda funciona sin cuenta y /tienda/cuenta no deja registrarse.
+   * Cuentas de clientes prendidas (la sección 17 ya está aplicada en Supabase: el cliente que se
+   * registra no tiene permisos de adentro y las lecturas del equipo son solo para el equipo).
    */
-  readonly activo = false;
+  readonly activo = true;
   /** Sesión actual (la de Supabase Auth) */
   readonly sesion = signal<Session | null>(null);
   private lista!: Promise<void>;
