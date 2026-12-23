@@ -19,6 +19,7 @@ import { ImagenPreviewComponent } from '../../shared/imagen-preview/imagen-previ
 import { avisar, confirmar } from '../../shared/dialogo';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import { NotificacionesService } from '../../core/services/notificaciones.service';
+import { PedidoDetalleComponent } from '../../shared/pedido-detalle/pedido-detalle.component';
 import { ChatHojaComponent } from '../../shared/chat-pedido/chat-hoja.component';
 import { DespacharNacionalComponent } from '../../shared/envio-nacional/despachar-nacional.component';
 import { mensajeGuia } from '../../shared/envio-nacional/envio-nacional';
@@ -87,7 +88,7 @@ const COLUMNAS =
 @Component({
   selector: 'app-pedidos',
   standalone: true,
-  imports: [SkeletonComponent, CommonModule, FormsModule, RouterLink, ImagenPreviewComponent, ChatHojaComponent, DespacharNacionalComponent],
+  imports: [SkeletonComponent, CommonModule, FormsModule, RouterLink, ImagenPreviewComponent, PedidoDetalleComponent, ChatHojaComponent, DespacharNacionalComponent],
   templateUrl: './pedidos.page.html',
   styleUrls: ['./pedidos.page.scss'],
 })
@@ -184,6 +185,29 @@ export class PedidosPage implements OnInit, OnDestroy {
     const tel = (p.cliente_telefono ?? '').replace(/\D/g, '');
     const num = tel.length === 10 ? '57' + tel : tel;
     window.open(`https://wa.me/${num}?text=${encodeURIComponent(mensajeGuia(p))}`, '_blank');
+  }
+
+  /** Pedido con la ficha abierta (toda la información, como en Jasta) */
+  detalleId: string | null = null;
+
+  abrirDetalle(id: string): void {
+    this.menuAbiertoId = null;
+    this.detalleId = id;
+  }
+
+  /** Tocar la fila abre la ficha, menos en sus botones, casillas y listas */
+  tocarFila(id: string, ev: MouseEvent): void {
+    if ((ev.target as HTMLElement).closest('button, a, input, select, label, .col-check, .menu-cell')) return;
+    if (this.menuAbiertoId) {
+      this.menuAbiertoId = null;
+      return;
+    }
+    if (window.getSelection()?.toString()) return; // está copiando texto
+    this.abrirDetalle(id);
+  }
+
+  async recargar(): Promise<void> {
+    await Promise.all([this.cargarPedidos(Math.max(this.pedidos.length, TAMANO_PAGINA)), this.cargarConteos()]);
   }
 
   abrirChat(id: string): void {

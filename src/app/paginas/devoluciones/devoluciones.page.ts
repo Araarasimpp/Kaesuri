@@ -13,6 +13,7 @@ import { mensajeError, pesos } from '../../shared/formato';
 import { formatoFechaCO, formatoHoraCO, hoyColombiaISO } from '../../shared/fecha-colombia';
 import { DevolucionComponent } from './devolucion.component';
 import { RotuloService } from '../../shared/rotulo.service';
+import { PedidoDetalleComponent } from '../../shared/pedido-detalle/pedido-detalle.component';
 import { DevolucionParaRotulo, cobroDe, crearEnvioDevolucion, imprimirRotuloDevolucion } from './rotulo-devolucion';
 import { PesosDirective } from '../../shared/pesos/pesos.directive';
 
@@ -94,13 +95,13 @@ const ESTADOS_GARANTIA = [
   selector: 'app-devoluciones',
   standalone: true,
   host: { class: 'jt' },
-  imports: [IonIcon, DevolucionComponent, RangoComponent, SkeletonComponent, FormsModule, PesosDirective],
+  imports: [IonIcon, PedidoDetalleComponent, DevolucionComponent, RangoComponent, SkeletonComponent, FormsModule, PesosDirective],
   styleUrls: ['../../shared/jasta-tablero.scss'],
   styles: [
     `
       .page { max-width: 1000px; }
       .lista { list-style: none; margin: 0; padding: 0; }
-      .dev { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px 0; border-bottom: var(--perfora); }
+      .dev { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px 0; border-bottom: var(--perfora); cursor: pointer; }
       .dev:last-child { border-bottom: 0; }
       .dev strong { font-size: 14.5px; }
       .dev p { margin: 2px 0 0; font-size: 13px; color: var(--text-soft); }
@@ -205,7 +206,7 @@ const ESTADOS_GARANTIA = [
         @if (lista().length) {
           <ul class="lista">
             @for (d of lista(); track d.id) {
-              <li class="dev">
+              <li class="dev" (click)="tocar(d.pedido_id, $event)">
                 <span style="min-width: 0">
                   <strong>#{{ d.numero }} {{ d.cliente }}</strong> <span class="tipo" [class]="'tipo ' + d.tipo">{{ tipoTxt(d.tipo) }}</span>
                   @if (d.tipo === 'garantia') {
@@ -246,6 +247,9 @@ const ESTADOS_GARANTIA = [
       </section>
     </div>
 
+    @if (abierto(); as id) {
+      <app-pedido-detalle [pedidoId]="id" (cerrar)="abierto.set(null)" (cambiado)="registrada()"></app-pedido-detalle>
+    }
     @if (estadoDe(); as e) {
       <button class="velo" aria-label="Cerrar" (click)="estadoDe.set(null)"></button>
       <div class="hoja hoja-centro" role="dialog" aria-labelledby="t-est">
@@ -375,6 +379,12 @@ export class DevolucionesPage {
 
   // Estado de la garantía (con su historial), como en Jasta
   estadosGarantia = ESTADOS_GARANTIA;
+  /** Pedido con la ficha abierta */
+  abierto = signal<string | null>(null);
+  tocar(id: string, ev: MouseEvent): void {
+    if (!(ev.target as HTMLElement).closest('button, a')) this.abierto.set(id);
+  }
+
   estadoDe = signal<{ id: number; numero: number; items: string } | null>(null);
   eEstado = signal('recibida');
   eDetalle = '';

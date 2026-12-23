@@ -7,6 +7,7 @@ import { SupabaseService } from '../../core/services/supabase.service';
 import { ToastService } from '../../shared/toast/toast.service';
 import { VisorService } from '../../shared/visor/visor.service';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
+import { PedidoDetalleComponent } from '../../shared/pedido-detalle/pedido-detalle.component';
 import { urlsComprobantes } from '../../shared/comprobantes';
 import { aBase64, pedirIa } from '../../shared/ia';
 import { prepararFoto } from '../../shared/fotos';
@@ -34,7 +35,7 @@ interface Lectura {
 @Component({
   selector: 'app-transferencias',
   standalone: true,
-  imports: [FormsModule, IonIcon, SkeletonComponent],
+  imports: [FormsModule, IonIcon, SkeletonComponent, PedidoDetalleComponent],
   host: { class: 'jt' },
   styleUrls: ['../../shared/jasta-tablero.scss'],
   styles: [
@@ -163,6 +164,7 @@ interface Lectura {
               <p class="resultado mal">✗ No llegó ({{ t.revisada_por }} · {{ cuando(t.revisada_at!) }}): {{ t.nota }}</p>
               <div><button class="link" (click)="llego(t)">Ya llegó: marcar como recibida</button></div>
             }
+            <div><button class="link" (click)="abierto.set(t.id)">Ver pedido</button></div>
           </article>
         } @empty {
           @if (cargando()) { <app-skeleton variante="filas" [cantidad]="3"></app-skeleton> }
@@ -170,7 +172,9 @@ interface Lectura {
         }
       </div>
     </div>
-
+    @if (abierto(); as id) {
+      <app-pedido-detalle [pedidoId]="id" (cerrar)="abierto.set(null)"></app-pedido-detalle>
+    }
   `,
 })
 export class TransferenciasPage implements OnInit, OnDestroy {
@@ -183,6 +187,8 @@ export class TransferenciasPage implements OnInit, OnDestroy {
   filtro = signal<Filtro>('por_revisar');
   cargando = signal(true);
   ocupado = signal<string | null>(null);
+  /** Pedido con la ficha abierta */
+  abierto = signal<string | null>(null);
   fotos = signal<Record<string, string>>({});
   pesos = pesos;
   /** Para que "hace X min" se actualice solo */

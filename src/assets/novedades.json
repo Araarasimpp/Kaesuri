@@ -1,24 +1,41 @@
 [
   {
+    "id": "2026-12-22-ficha-pedido",
+    "fecha": "2026-12-22",
+    "hora": "19:15",
+    "titulo": "Toca un pedido y mira toda su información",
+    "cuerpo": "Al tocar un pedido se abre su ficha: cliente, dirección, productos con foto, color y talla, en qué va, quién lo vendió y lo lleva, cómo se pagó y los comprobantes. Desde ahí también se abre el chat y, según tu rol, se alista, se despacha, se imprime el rótulo o se edita. El admin además ve el historial con quién hizo cada cambio.",
+    "roles": [
+      "admin",
+      "despachador",
+      "vendedor"
+    ],
+    "secciones": [
+      {
+        "titulo": "Cómo se usa",
+        "pasos": [
+          "En Pedidos (o en tu panel, si vendes) toca el pedido.",
+          "Toca una foto para verla grande, o Chat del pedido para escribir.",
+          "Abajo están las acciones: alistar, imprimir el rótulo, editar o cancelar, según tu rol."
+        ]
+      }
+    ]
+  },
+  {
     "id": "2026-12-04-mi-cuenta",
     "fecha": "2026-12-04",
     "hora": "12:30",
     "titulo": "Los clientes ya pueden crear su cuenta en la tienda",
     "cuerpo": "En la tienda aparece \"Ingresar\": el cliente crea su cuenta (o entra con Google si está activado) y ve sus compras, sus direcciones y sus favoritos. Una cuenta de cliente no tiene ningún permiso de adentro de la app.",
     "roles": [
-      "admin",
-      "despachador",
-      "local",
-      "domiciliario"
+      "admin"
     ],
     "secciones": [
       {
-        "titulo": "Cómo se usa",
+        "titulo": "Cómo funciona",
         "pasos": [
-          "En Cambios y garantías toca Registrar cambio o garantía y busca el pedido.",
-          "Deja marcado Lo lleva un domiciliario y escribe el domicilio.",
-          "Pega el rótulo y escanéalo en Despachar para asignárselo al domiciliario.",
-          "Para llevarle al cliente la garantía ya arreglada, toca el botón del rótulo de esa garantía y crea un envío nuevo."
+          "El cliente toca Ingresar en la tienda y crea su cuenta.",
+          "Los pedidos que haga con su cuenta le quedan en Mis compras."
         ]
       }
     ]
@@ -41,8 +58,7 @@
         "pasos": [
           "En Cambios y garantías toca Registrar cambio o garantía y busca el pedido.",
           "Deja marcado Lo lleva un domiciliario y escribe el domicilio.",
-          "Pega el rótulo y escanéalo en Despachar para asignárselo al domiciliario.",
-          "Para llevarle al cliente la garantía ya arreglada, toca el botón del rótulo de esa garantía y crea un envío nuevo."
+          "Marca El domicilio lo paga el cliente si no lo paga la tienda."
         ]
       }
     ]

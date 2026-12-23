@@ -635,3 +635,22 @@ tbody tr.seleccionada td {
   }
 }
 .badge.novedad { margin-left: 4px; white-space: normal; }
+
+// Tocar la fila abre la ficha del pedido
+tr.tocable {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.num-ped {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

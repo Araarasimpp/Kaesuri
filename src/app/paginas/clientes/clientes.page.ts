@@ -7,6 +7,7 @@ import { SupabaseService, rolesDe } from '../../core/services/supabase.service';
 import { ToastService } from '../../shared/toast/toast.service';
 import { mensajeError, numero, pesos } from '../../shared/formato';
 import { formatoFechaCO } from '../../shared/fecha-colombia';
+import { PedidoDetalleComponent } from '../../shared/pedido-detalle/pedido-detalle.component';
 import { enlaceWhatsapp, mensajeSeguimiento } from '../../shared/whatsapp';
 
 /** Una compra entregada del cliente (de la función compras_cliente) */
@@ -22,12 +23,13 @@ interface Cliente {
   selector: 'app-clientes',
   standalone: true,
   host: { class: 'jt' },
-  imports: [FormsModule, IonIcon],
+  imports: [FormsModule, IonIcon, PedidoDetalleComponent],
   styles: [
     `
       .tabla td { white-space: nowrap; }
       .lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
       .lista li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-soft); font-size: 13px; }
+      .lista li.tocable { cursor: pointer; }
       .lista small { display: block; color: var(--text-muted); font-size: 12px; }
       .marca { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--danger-wash); color: var(--danger);
         font-size: 11px; font-weight: 700; vertical-align: 1px; }
@@ -113,7 +115,7 @@ interface Cliente {
             <h3 class="seccion-titulo">Lo que ha comprado</h3>
             <ul class="lista">
               @for (p of pedidosCli(); track p.id) {
-                <li>
+                <li [class.tocable]="esAdmin()" (click)="esAdmin() && abierto.set(p.id)">
                   <span>#{{ p.numero }} · {{ fecha(p.created_at) }}<small>{{ p.vendedor || 'Sin vendedor' }}</small>
                     @if (p.productos.length) { <small>{{ p.productos.join(', ') }}</small> }</span>
                   <span class="num">{{ pesos(p.total) }}</span>
@@ -126,6 +128,9 @@ interface Cliente {
         </div>
       </aside>
     }
+    @if (abierto(); as id) {
+      <app-pedido-detalle [pedidoId]="id" (cerrar)="abierto.set(null)"></app-pedido-detalle>
+    }
   `,
 })
 export class ClientesPage implements OnInit {
@@ -137,6 +142,8 @@ export class ClientesPage implements OnInit {
   pagina = signal(0);
   cargando = signal(true);
   sel = signal<Cliente | null>(null);
+  /** Compra con la ficha del pedido abierta */
+  abierto = signal<string | null>(null);
   pedidosCli = signal<Compra[]>([]);
   cargandoCli = signal(false);
   q = '';

@@ -52,6 +52,7 @@
               </tr>
             </table>
             <ng-template #sinDetalle><p class="text-soft">Sin más detalles.</p></ng-template>
+            <button type="button" class="btn-secondary" *ngIf="r.tabla === 'pedidos' && r.registro_id" (click)="pedidoId = r.registro_id">Ver pedido</button>
           </div>
         </li>
       </ul>
@@ -72,4 +73,5 @@
       <app-skeleton variante="filas" [cantidad]="8"></app-skeleton>
     </ng-template>
   </div>
+  <app-pedido-detalle *ngIf="pedidoId" [pedidoId]="pedidoId" (cerrar)="pedidoId = null"></app-pedido-detalle>
 </div>

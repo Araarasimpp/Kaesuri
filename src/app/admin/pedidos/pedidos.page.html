@@ -89,7 +89,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let p of filtrados" [class.seleccionada]="seleccionados.has(p.id)">
+            <tr *ngFor="let p of filtrados" class="tocable" [class.seleccionada]="seleccionados.has(p.id)" (click)="tocarFila(p.id, $event)">
               <td class="col-check">
                 <input
                   type="checkbox"
@@ -101,7 +101,7 @@
               <td class="col-pedido">
                 <div class="stack">
                   <span class="strong">
-                    #{{ p.numero }}
+                    <button type="button" class="num-ped" (click)="$event.stopPropagation(); abrirDetalle(p.id)" [attr.aria-label]="'Ver el pedido ' + p.numero">#{{ p.numero }}</button>
                     <button type="button" class="chat-nuevo" *ngIf="avisos.pedidosConMensajes().has(p.id)" (click)="$event.stopPropagation(); abrirChat(p.id)"
                       [attr.aria-label]="'Mensaje nuevo en el pedido ' + p.numero" title="Mensaje nuevo">!</button>
                     <span class="orden-alistado" *ngIf="ordinalAlistado(p)" [attr.title]="'Alistado en el puesto ' + ordinalAlistado(p)">{{ ordinalAlistado(p) }}</span>
@@ -183,6 +183,7 @@
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
                 </button>
                 <div class="menu-popover" *ngIf="menuAbiertoId === p.id">
+                  <button (click)="abrirDetalle(p.id)">Ver pedido</button>
                   <button (click)="abrirChat(p.id)">Chat del pedido</button>
                   <button *ngIf="p.envio_nacional && (p.estado === 'pendiente' || p.estado === 'en_ruta')" (click)="abrirDespachoNacional(p)">Despachar por transportadora</button>
                   <button *ngIf="p.envio_nacional && p.guia && p.cliente_telefono" (click)="enviarGuia(p)">Enviar guía por WhatsApp</button>
@@ -200,6 +201,7 @@
         </table>
       </div>
       <app-despachar-nacional *ngIf="despachando" [pedido]="despachando" (cerrar)="despachando = null" (despachado)="despachadoNacional()"></app-despachar-nacional>
+      <app-pedido-detalle *ngIf="detalleId" [pedidoId]="detalleId" (cerrar)="detalleId = null" (cambiado)="recargar()"></app-pedido-detalle>
       <app-chat-hoja *ngIf="chatId" [pedidoId]="chatId" (cerrar)="cerrarChat()"></app-chat-hoja>
 
       <div class="table-footer" *ngIf="filtrados.length">

@@ -11,6 +11,7 @@ import { BarController, BarElement, CategoryScale, Chart, LinearScale, Tooltip }
 import { SupabaseService } from '../../core/services/supabase.service';
 import { NotificacionesService } from '../../core/services/notificaciones.service';
 import { ToastService } from '../../shared/toast/toast.service';
+import { PedidoDetalleComponent } from '../../shared/pedido-detalle/pedido-detalle.component';
 import { ChatHojaComponent } from '../../shared/chat-pedido/chat-hoja.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { EstadoPedido } from '../../shared/models/models';
@@ -77,7 +78,7 @@ const POR_PAGINA = 20;
   selector: 'app-mi-panel',
   standalone: true,
   host: { class: 'jt' },
-  imports: [FormsModule, RouterLink, IonIcon, ChatHojaComponent, AvatarComponent, MiMetaComponent, CuentaDirective],
+  imports: [FormsModule, RouterLink, IonIcon, PedidoDetalleComponent, ChatHojaComponent, AvatarComponent, MiMetaComponent, CuentaDirective],
   styleUrls: ['../../shared/jasta-tablero.scss'],
   styles: [
     `
@@ -292,7 +293,7 @@ const POR_PAGINA = 20;
               <ul class="pedidos">
                 @for (p of pedidos(); track p.id) {
                   <li>
-                    <button type="button" class="ped" (click)="abrir(p.id)">
+                    <button type="button" class="ped" (click)="detalle.set(p.id)">
                       <span class="ped-cli"><span class="num">#{{ p.numero }}</span>{{ p.cliente_nombre }}</span>
                       <span class="ped-der">
                         <span class="ped-gan" [class.pend]="esEnCurso(p.estado)" [class.nula]="p.estado === 'cancelado'"
@@ -332,6 +333,9 @@ const POR_PAGINA = 20;
       </div>
     </div>
 
+    @if (detalle(); as id) {
+      <app-pedido-detalle [pedidoId]="id" (cerrar)="detalle.set(null)"></app-pedido-detalle>
+    }
     @if (abierto(); as id) {
       <app-chat-hoja [pedidoId]="id" (cerrar)="cerrarDetalle()"></app-chat-hoja>
     }
@@ -374,6 +378,8 @@ export class MiPanelPage implements OnInit, OnDestroy {
   filtro = signal<FiltroEstado>('todos');
   /** Pedido con el chat abierto (también llega por ?chat=<pedido> desde un aviso) */
   abierto = signal<string | null>(null);
+  /** Pedido con la ficha abierta (toda la información) */
+  detalle = signal<string | null>(null);
 
   conMensajes = this.avisos.pedidosConMensajes;
   sinLeer = computed(() => this.conMensajes().size);
