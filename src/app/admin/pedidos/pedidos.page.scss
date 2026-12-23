@@ -654,3 +654,20 @@ tr.tocable {
     text-decoration: underline;
   }
 }
+
+// Lo que escribió el vendedor para alistar o entregar el pedido
+.obs-pedido {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--k-amber-soft);
+  color: var(--k-text);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+
+  strong {
+    font-weight: 650;
+    color: var(--k-amber);
+  }
+}
